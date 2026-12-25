@@ -1,0 +1,32 @@
+# java-compatibility Specification
+
+## Purpose
+
+Define which Java versions developers use to build and test Core and Audit and which runtimes consumers need for each packaged JAR.
+
+## Requirements
+
+### Requirement: Core supports Java 11
+The Core production build on JDK 17 SHALL enforce Java 11 language and platform API limits and produce a JAR usable on Java 11 with its runtime dependencies.
+
+#### Scenario: Java 11 consumer
+- **WHEN** a Java 11 application loads the packaged Core module with compatible Simplicity and looks up a stored lemma
+- **THEN** the lookup returns that lemma and Core class files have major version 55
+
+#### Scenario: Newer platform API in production
+- **WHEN** Core production code calls Stream.toList() on JDK 17
+- **THEN** compilation fails because the method is unavailable in Java 11
+
+### Requirement: Audit targets Java 17
+Audit SHALL build on JDK 17 and distribute Java 17 classes runnable with its dependencies on Java 17.
+
+#### Scenario: Packaged audit
+- **WHEN** the packaged auditor processes an empty local Turtle file on Java 17
+- **THEN** it prints only the audit heading on standard output and its own classes have major version 61
+
+### Requirement: Java 17 tests
+Both projects SHALL support compiling and running tests on JDK 17 with Java 17 language features and APIs.
+
+#### Scenario: Test uses a record
+- **WHEN** either project compiles and executes a test using a record on JDK 17
+- **THEN** the test runs with class file major version 61 and the production JAR excludes the test classes

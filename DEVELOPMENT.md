@@ -4,12 +4,14 @@
 
 VERIFIED — [Core](lingua-bg-core/pom.xml) and [Audit](lingua-bg-audit/pom.xml) are separate Maven projects under eu.ideya.lingua.bg at 0.1.0-SNAPSHOT. No parent reactor, wrapper or submodules. Each uses src/main/java including module-info.java. Only Core has src/main/resources. No tracked tests, generated sources, CI scripts or example datasets at c3c7330.
 
-| Component | Configured source / target | Compiler plugin | Javadoc / Site |
+| Component | Production / test release | Compiler plugin | Javadoc / Site |
 | --- | --- | --- | --- |
-| Core | 11 / 11 | 3.13.0 | 3.5.0 / 3.12.1 |
-| Audit | 16 / 16 | 3.14.1 | 3.12.0 / 3.21.0 |
+| Core | 11 / 17 | 3.13.0 | 3.5.0 / 3.12.1 |
+| Audit | 17 / 17 | 3.14.1 | 3.12.0 / 3.21.0 |
 
-VERIFIED — Use a full JDK with both targets. The POMs set UTF-8 and source/target, without --release. Newer platform APIs can compile accidentally. Jena Core 5.6.0 contains Java 17 bytecode (major 61), so Java 16 alone cannot run the auditor. Java 11 and 16 describe project class files (55 and 60). UNKNOWN — exact minimum supported JDKs and Maven versions. The onboarding run used Maven 3.9.9 on Linux with JetBrains Runtime JDK 25.0.5.1. The default Java 21 installation here lacked javac and ct.sym.
+Set JAVA_HOME to a full JDK 17 and put its bin directory first on PATH. Check that java, javac and Maven all report Java 17. Both projects use UTF-8 and follow Simplicity's separate `maven.compiler.release` and `maven.compiler.testRelease` settings. Maven uses the selected JVM for tests. The release properties control compilation only.
+
+Core uses `--release 11` to enforce Java 11 language and platform API limits (class file major 55). Verify dependencies separately on Java 11. Audit now emits Java 17 classes (major 61), up from Java 16. Consumers loading Audit classes must use Java 17 or later, as already required by Jena 5.6.0. These builds were verified with Maven 3.9.9.
 
 Resolve eu.ideya:simplicity:0.1.0-SNAPSHOT first. The example uses an existing sibling checkout (verified at 4ee8512). Skip its install if your local repository already contains the compatible snapshot. Maven needs repository access for uncached plugins and dependencies.
 
@@ -18,8 +20,8 @@ java -version
 javac -version
 mvn -version
 mvn -f ../simplicity/pom.xml install
-mvn -f lingua-bg-core/pom.xml install
-mvn -f lingua-bg-audit/pom.xml verify
+mvn -f lingua-bg-core/pom.xml clean install
+mvn -f lingua-bg-audit/pom.xml clean verify
 ```
 
 Install Core again after changes so Audit sees the new JAR. Use `mvn -f lingua-bg-core/pom.xml test` or `mvn -f lingua-bg-audit/pom.xml test` for the individual test phase. Both full builds already run it. No test profiles, external test services, required application environment variables, coverage gate or configured static analysis. Enforcer 3.2.1 is declared without a bound rule execution. Mutable snapshots and lifecycle defaults limit reproducibility. Build output goes in each target/ and can appear as untracked files.
@@ -36,13 +38,13 @@ cat > lingua-bg-audit/target/sample.ttl <<'TTL'
 <urn:book> rdfs:label "книга"@bg, "book"@en, "plain" .
 <urn:two> rdfs:label "две"@bg .
 TTL
-java -cp "lingua-bg-audit/target/classes:$(cat "$cp_file")" \
+java -cp "lingua-bg-audit/target/lingua-bg-audit-0.1.0-SNAPSHOT.jar:$(cat "$cp_file")" \
   eu.ideya.lingua.bg.audit.LinguaBGAudit -i lingua-bg-audit/target/sample.ttl -f ttl
 ```
 
-Expect `Audit: rdf.labels`, then an empty language key with count 1, bg with 2 and en with 1. Repeat with -f freedict for status 3. An unknown audit alone can return 0 without reading input. Check actual metrics as well as status.
+Expect `Audit: rdf.labels`, a blank line, then an empty language key with count 1, bg with 2 and en with 1. An empty Turtle file produces the heading and blank line only. Repeat with -f freedict for status 3. An unknown audit alone can return 0 without reading input. Check actual metrics as well as status.
 
-For a Core client, save this example as lingua-bg-core/target/Check.java and run `java -ea -cp "lingua-bg-core/target/classes:$(cat lingua-bg-audit/target/cp.txt)" lingua-bg-core/target/Check.java` after generating the classpath above.
+For Core, save this example as lingua-bg-core/target/Check.java.
 
 ```java
 import eu.ideya.lingua.bg.core.*;
@@ -52,16 +54,37 @@ class Check {
         BgDictionary d = new BgDictionary();
         int singular = BTBUtils.getGrammLabelUid("Ncfs");
         WordEntry lemma = d.addWord("книга", singular, -1);
-        d.addWord("книги", BTBUtils.getGrammLabelUid("Ncfp"), lemma.id);
+        WordEntry first = d.addWord("книги", BTBUtils.getGrammLabelUid("Ncfp"), lemma.id);
         assert d.findLemmas("книги")[0] == lemma;
         assert d.getLemmas("книги").length == 0;
         assert d.addWord("книга", singular, -1) == null;
         assert d.getTokenCount() == 2;
+        WordEntry second = d.addWord("книгата", BTBUtils.getGrammLabelUid("Ncfsd"), lemma.id);
+        WordEntry[] forms = d.getLexemes("книга")[0].forms;
+        assert forms.length == 2 && forms[0] == first && forms[1] == second;
+        assert d.findLemmas("книга")[0] == lemma;
     }
 }
 ```
 
+Set JAVA11_HOME to a Java 11 installation. Compile the consumer once on JDK 17 and run it against the packaged Core JAR and its own dependencies on both runtimes.
+
+```sh
+mvn -f lingua-bg-core/pom.xml dependency:build-classpath -Dmdep.outputFile=target/cp.txt
+dir=lingua-bg-core/target
+cp="$dir/lingua-bg-core-0.1.0-SNAPSHOT.jar:$(cat "$dir/cp.txt")"
+javac --release 11 -encoding UTF-8 -cp "$cp" "$dir/Check.java"
+"$JAVA11_HOME/bin/java" -ea -cp "$dir:$cp" Check
+"$JAVA_HOME/bin/java" -ea -cp "$dir:$cp" Check
+```
+
+The same consumer on the module path with `--add-modules eu.ideya.lingua.bg.core` encounters a pre-existing MissingResourceException for ErrorsBundle on Java 11 and 17. The classpath check avoids that issue.
+
 Duplicate diagnostics are expected. Successful assertions produce no summary. These checks supplement Maven's empty test phases.
+
+### Checking compiler settings
+
+Use `javap -verbose` on each module's target/classes/module-info.class and production classes to check major versions. In a disposable copy, confirm that calling `java.util.stream.Stream.of(1).toList()` in Core production code fails compilation, then remove that call. In each project add a temporary record with a main method under src/test/java in the module's exported package. Run `mvn clean package` there, check the record under target/test-classes for major 61, run it with `java -ea -cp target/test-classes` and its fully qualified name, and confirm `jar tf` excludes it from the production JAR.
 
 ## Engineering and release boundaries
 
