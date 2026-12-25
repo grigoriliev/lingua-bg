@@ -13,7 +13,7 @@ Set JAVA_HOME to a full JDK 17 and put its bin directory first on PATH. Check th
 
 Core uses `--release 11` to enforce Java 11 language and platform API limits (class file major 55). Verify dependencies separately on Java 11. Audit now emits Java 17 classes (major 61), up from Java 16. Consumers loading Audit classes must use Java 17 or later, as already required by Jena 5.6.0. These builds were verified with Maven 3.9.9.
 
-Resolve eu.ideya:simplicity:0.1.0-SNAPSHOT first. The example uses an existing sibling checkout (verified at 4ee8512). Skip its install if your local repository already contains the compatible snapshot. Maven needs repository access for uncached plugins and dependencies.
+Resolve eu.ideya:simplicity:0.1.0-SNAPSHOT first. The example uses an existing sibling checkout (verified at 4aa248c). Core needs the protected resolver constructor introduced in Simplicity commit 4aa248c at build time and runtime. Refresh older snapshots even if their version matches. Maven needs repository access for uncached plugins and dependencies.
 
 ```sh
 java -version
@@ -28,7 +28,7 @@ Install Core again after changes so Audit sees the new JAR. Use `mvn -f lingua-b
 
 ## Smoke checks
 
-VERIFIED — The following POSIX examples use a classpath. For changes to exports or dependencies, also check named module compilation and downstream access. Run from the root after the builds.
+VERIFIED — The Core checks exercise both the classpath and module path. For changes to exports or dependencies, also check named module compilation and downstream access. Run from the root after the builds.
 
 ```sh
 mvn -f lingua-bg-audit/pom.xml dependency:build-classpath -Dmdep.outputFile=target/cp.txt
@@ -63,6 +63,10 @@ class Check {
         WordEntry[] forms = d.getLexemes("книга")[0].forms;
         assert forms.length == 2 && forms[0] == first && forms[1] == second;
         assert d.findLemmas("книга")[0] == lemma;
+        I18n text = I18n.getInstance();
+        assert "Lemma".equals(text.getLabel("WordEntry.lemma"));
+        text.setCurrentLocale("bg", "BG");
+        assert "Lemma".equals(text.getLabel("WordEntry.lemma"));
     }
 }
 ```
@@ -74,11 +78,13 @@ mvn -f lingua-bg-core/pom.xml dependency:build-classpath -Dmdep.outputFile=targe
 dir=lingua-bg-core/target
 cp="$dir/lingua-bg-core-0.1.0-SNAPSHOT.jar:$(cat "$dir/cp.txt")"
 javac --release 11 -encoding UTF-8 -cp "$cp" "$dir/Check.java"
-"$JAVA11_HOME/bin/java" -ea -cp "$dir:$cp" Check
-"$JAVA_HOME/bin/java" -ea -cp "$dir:$cp" Check
+for runtime in "$JAVA11_HOME" "$JAVA_HOME"; do
+    "$runtime/bin/java" -ea -cp "$dir:$cp" Check
+    "$runtime/bin/java" -ea --module-path "$cp" --add-modules eu.ideya.lingua.bg.core -cp "$dir" Check
+done
 ```
 
-The same consumer on the module path with `--add-modules eu.ideya.lingua.bg.core` encounters a pre-existing MissingResourceException for ErrorsBundle on Java 11 and 17. The classpath check avoids that issue.
+Core supplies its own bundle resolver to Simplicity. Both runs should load the root labels after switching to bg_BG without opening the resource package.
 
 Duplicate diagnostics are expected. Successful assertions produce no summary. These checks supplement Maven's empty test phases.
 

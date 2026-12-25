@@ -17,6 +17,7 @@
 package eu.ideya.lingua.bg.core;
 
 import java.util.Locale;
+import java.util.ResourceBundle;
 
 /**
  *
@@ -28,6 +29,7 @@ public class I18n extends eu.ideya.simplicity.I18n {
 	private static final Locale[] locales = {  new Locale("en", "US") };
 
 	private I18n() {
+		super(ResourceBundle::getBundle);
 		//setButtonsBundle("eu.ideya.lingua.bg.core.langprops.ButtonsLabelsBundle");
 		setErrorsBundle("eu.ideya.lingua.bg.core.langprops.ErrorsBundle");
 		setLabelsBundle("eu.ideya.lingua.bg.core.langprops.LabelsBundle");
