@@ -1,0 +1,34 @@
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Lingua-BG manages Bulgarian lexical data and audits local Turtle labels.
+  Read ARCHITECTURE.md for exported contracts, packed UIDs and ordered lexemes.
+  Follow DEVELOPMENT.md for the two separate Maven builds and smoke checks.
+  Preserve Core source/target 11 and Audit 16. Jena needs at least Java 17.
+  Install Simplicity and Core before Audit. Neither project has baseline tests.
+  Treat JPMS exports, Java signatures, dictionary files and CLI output as compatibility surfaces.
+
+rules:
+  proposal:
+    - Identify affected callers, capability names, current evidence and exclusions.
+    - Flag breaking changes and unresolved compatibility questions.
+  specs:
+    - Describe observable outcomes with concrete scenarios including relevant errors and edge cases.
+    - Separate verified behavior from proposed changes. Do not infer support from CLI help alone.
+  design:
+    - Explain alternatives and impacts on module dependencies, Java targets and public contracts.
+    - Address ID ordering, data compatibility, resource ownership and concurrency where affected.
+  tasks:
+    - Include module-specific Maven checks and scenario checks for affected public boundaries.
+    - Include documentation and compatibility review.
+
+operations:
+  apply:
+    guidance:
+      - Trace the current implementation before editing and stay within the agreed tasks.
+      - Reinstall Core before checking Audit and report missing tests separately from failures.
+  archive:
+    guidance:
+      - Confirm task completion, verification evidence and documentation consistency.
+      - Review capability deltas against delivered behavior, sync them and validate the resulting specs.
