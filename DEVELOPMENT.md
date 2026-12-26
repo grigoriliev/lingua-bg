@@ -36,6 +36,20 @@ mvn -f lingua-bg-audit/pom.xml clean verify
 
 For standalone Audit builds, install Core again after changes so Audit sees the new JAR. Use `mvn -f lingua-bg-core/pom.xml test` or `mvn -f lingua-bg-audit/pom.xml test` for the individual test phase. Both full builds already run it. No test profiles, external test services, required application environment variables, coverage gate or configured static analysis. Enforcer 3.2.1 is declared without a bound rule execution. Mutable snapshots and lifecycle defaults limit reproducibility. Build output goes in each target/ and can appear as untracked files.
 
+## Core characterization tests
+
+Run `mvn -f lingua-bg-core/pom.xml test` for the whole suite. Run
+`mvn -f lingua-bg-core/pom.xml test -Dgroups=known-defect` to isolate
+late-form traversal, asymmetric BTB parsing and ID reuse after restoration.
+These cases run by default and record current limitations. The ID check starts
+two short-lived Java processes to isolate the static entry counter.
+
+When a fix changes an observation, review the intended behavior and its
+compatibility impact. Move the corrected case into the appropriate regression
+suite and update the documentation and affected specification. See the
+[fixture notes](lingua-bg-core/src/test/resources/README.md) before replacing
+any baseline data.
+
 ## Smoke checks
 
 VERIFIED — The Core checks exercise both the classpath and module path. For changes to exports or dependencies, also check named module compilation and downstream access. Run from the root after the builds.
@@ -84,7 +98,7 @@ class Check {
 Set JAVA11_HOME to a Java 11 installation. Compile the consumer once on JDK 17 and run it against the packaged Core JAR and its own dependencies on both runtimes.
 
 ```sh
-mvn -f lingua-bg-core/pom.xml dependency:build-classpath -Dmdep.outputFile=target/cp.txt
+mvn -f lingua-bg-core/pom.xml dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt
 dir=lingua-bg-core/target
 cp="$dir/lingua-bg-core-0.1.0-SNAPSHOT.jar:$(cat "$dir/cp.txt")"
 javac --release 11 -encoding UTF-8 -cp "$cp" "$dir/Check.java"
@@ -96,7 +110,7 @@ done
 
 Core supplies its own bundle resolver to Simplicity. Both runs should load the root labels after switching to bg_BG without opening the resource package.
 
-Duplicate diagnostics are expected. Successful assertions produce no summary. These checks supplement Maven's empty test phases.
+Duplicate diagnostics are expected. Successful assertions produce no summary. These manual checks exercise packaged consumers separately from the Core JUnit Jupiter suite. Core runs the self-contained tests on JDK 17 during Maven test and fails if none are discovered. Audit still has an empty test phase.
 
 ### Checking compiler settings
 
@@ -104,7 +118,7 @@ Use `javap -verbose` on each module's target/classes/module-info.class and produ
 
 ## Engineering and release boundaries
 
-Follow local package names, PascalCase types, lowerCamelCase methods and adjacent indentation (often tabs). Keep Javadoc on caller-visible preconditions and sentinel values. Review overload argument order, exceptions, console output and resource ownership against [architecture](ARCHITECTURE.md). Avoid broad formatting changes. For future tests, use the module's src/test/java and explicitly decide any test dependency in the proposal.
+Follow local package names, PascalCase types, lowerCamelCase methods and adjacent indentation (often tabs). Keep Javadoc on caller-visible preconditions and sentinel values. Review overload argument order, exceptions, console output and resource ownership against [architecture](ARCHITECTURE.md). Avoid broad formatting changes. Keep tests in the module’s src/test/java and fixtures in src/test/resources. Core needs no external dictionary or BGLangTools checkout.
 
 VERIFIED — Both POMs declare a site and a sonatype-repo profile with ossrh snapshot and release destinations. The commented deploy sequence includes source:jar and javadoc:jar. Javadoc references a missing src/main/java/overview.html and SCM URLs mention master despite main. UNKNOWN — publication availability, credentials, signing, release versioning and tagging policy. For release preparation verify both JARs, inspect source and Javadoc artifacts, and confirm the destination and procedure with maintainers before any deployment. No release or publication verified.
 
