@@ -37,6 +37,35 @@ private void addWordToGluidMap(
 ) throws Exception {
 ```
 
+## Method calls
+
+When a method call exceeds 100 columns, including indentation, wrap it
+as follows.
+
+- Break immediately after the opening parenthesis.
+- Indent each argument line one tab beyond the call.
+- Keep all arguments on one line if they fit within 100 columns. Otherwise,
+  put exactly one argument per line, starting with the first argument.
+- Start the closing parenthesis on a new line at the call's indentation.
+  Keep the terminating semicolon, if present, on that line.
+
+```java
+dictionary.addWordToGluidMap(
+	currentWordEntry, isNewWord, shouldCheckForDuplicates, entriesByGrammarLabel
+);
+```
+
+When the full argument list exceeds 100 columns, use this layout.
+
+```java
+dictionary.addWordToGluidMap(
+	currentWordEntry,
+	isNewWord,
+	importOptions.shouldCheckForDuplicates(),
+	dictionaryIndexes.getEntriesByGrammarLabel()
+);
+```
+
 ## `if` statements
 
 When an `if` header exceeds 100 columns, including indentation, wrap it
