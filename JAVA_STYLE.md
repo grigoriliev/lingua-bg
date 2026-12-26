@@ -37,6 +37,24 @@ private void addWordToGluidMap(
 ) throws Exception {
 ```
 
+## `if` statements
+
+When an `if` header exceeds 100 columns, including indentation, wrap it
+as follows.
+
+- Break immediately after `if(`.
+- Put each condition on its own line, indented one tab beyond the `if`.
+- Keep each `&&` or `||` at the end of the preceding line.
+- Put `) {` on a new line aligned with the `if`.
+
+```java
+	if(
+		entry.lemmaId == otherEntry.lemmaId &&
+		entry.grammLabelUid == otherEntry.grammLabelUid &&
+		entry.word == otherEntry.word
+	) {
+```
+
 ## Imports
 
 Follow Google Java Style for import organization.
