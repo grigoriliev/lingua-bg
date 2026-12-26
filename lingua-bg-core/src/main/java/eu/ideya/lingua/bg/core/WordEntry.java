@@ -45,9 +45,19 @@ public class WordEntry implements Comparable<WordEntry>, Serializable {
 		this.grammLabelUid = grammLabelUid;
 	}
 
+	/**
+	 * Java invokes this method automatically when deserializing a {@code WordEntry}.
+	 * It must be {@code private} because {@link ObjectInputStream} only recognizes
+	 * a private method with this signature as the class's deserialization hook.
+	 * Deserialization bypasses the constructor, so this method advances the ID
+	 * counter as needed to prevent new entries from reusing restored IDs.
+	 *
+	 * @param in the stream containing the serialized entry
+	 * @throws IOException if the entry cannot be read
+	 * @throws ClassNotFoundException if a required class cannot be found
+	 */
 	private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
 		in.defaultReadObject();
-		// Deserialization bypasses the constructor that normally advances the counter.
 		counter = Math.max(counter, id);
 	}
 
