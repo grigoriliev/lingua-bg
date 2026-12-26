@@ -2,7 +2,7 @@
 
 ## Build from the repository root
 
-VERIFIED — [Core](lingua-bg-core/pom.xml) and [Audit](lingua-bg-audit/pom.xml) are separate Maven projects under eu.ideya.lingua.bg at 0.1.0-SNAPSHOT. No parent reactor, wrapper or submodules. Each uses src/main/java including module-info.java. Only Core has src/main/resources. No tracked tests, generated sources, CI scripts or example datasets at c3c7330.
+VERIFIED — [Core](lingua-bg-core/pom.xml) and [Audit](lingua-bg-audit/pom.xml) are separate Maven projects under eu.ideya.lingua.bg at 0.1.0-SNAPSHOT. The root POM aggregates both projects without parent inheritance. Each uses src/main/java including module-info.java. Only Core has src/main/resources. No tracked tests, generated sources, CI scripts or example datasets at c3c7330.
 
 | Component | Production / test release | Compiler plugin | Javadoc / Site |
 | --- | --- | --- | --- |
@@ -20,11 +20,21 @@ java -version
 javac -version
 mvn -version
 mvn -f ../simplicity/pom.xml install
+mvn clean verify
+```
+
+The reactor uses the matching Core from this build without installing it. For Core alone run `mvn -pl lingua-bg-core clean verify`. For Audit with its reactor prerequisites run `mvn -pl lingua-bg-audit -am clean verify`.
+
+Run `mvn install` from the root before the smoke checks below. This installs the aggregator POM and both modules locally so the separate Audit classpath command sees the current Core. The root POM explicitly skips deployment. Module deployment profiles remain independent.
+
+For standalone builds after installing Simplicity, use the following sequence.
+
+```sh
 mvn -f lingua-bg-core/pom.xml clean install
 mvn -f lingua-bg-audit/pom.xml clean verify
 ```
 
-Install Core again after changes so Audit sees the new JAR. Use `mvn -f lingua-bg-core/pom.xml test` or `mvn -f lingua-bg-audit/pom.xml test` for the individual test phase. Both full builds already run it. No test profiles, external test services, required application environment variables, coverage gate or configured static analysis. Enforcer 3.2.1 is declared without a bound rule execution. Mutable snapshots and lifecycle defaults limit reproducibility. Build output goes in each target/ and can appear as untracked files.
+For standalone Audit builds, install Core again after changes so Audit sees the new JAR. Use `mvn -f lingua-bg-core/pom.xml test` or `mvn -f lingua-bg-audit/pom.xml test` for the individual test phase. Both full builds already run it. No test profiles, external test services, required application environment variables, coverage gate or configured static analysis. Enforcer 3.2.1 is declared without a bound rule execution. Mutable snapshots and lifecycle defaults limit reproducibility. Build output goes in each target/ and can appear as untracked files.
 
 ## Smoke checks
 

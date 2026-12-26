@@ -2,6 +2,10 @@
 
 Baseline [c3c7330](https://github.com/grigoriliev/lingua-bg/commit/c3c7330). VERIFIED means direct source, configuration or observed behavior. DOCUMENTED means an existing description or comment. HISTORICAL identifies Git evidence. INFERRED denotes interpretation. UNKNOWN flags decisions that need maintainer input. Labels apply to the following block.
 
+## Maven reactor
+
+The [root POM](pom.xml) aggregates Core and Audit. Neither module inherits from it. Audit’s Maven dependency on Core determines build order when the coordinates match. Keep that version aligned when updating Core to avoid resolving a different snapshot. Simplicity stays outside the reactor. The root sets `maven.deploy.skip=true` locally, so the two JAR projects retain their own deployment settings.
+
 ## Boundaries
 
 DOCUMENTED — The original README and POM descriptions identify a Bulgarian linguistic data library and a command-line auditor. INFERRED — Likely consumers are Java developers working with lexical data and curators inspecting RDF datasets.

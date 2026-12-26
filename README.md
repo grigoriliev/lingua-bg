@@ -5,7 +5,7 @@ Use [Core](lingua-bg-core/README.md) to encode Bulgarian morphology, group infle
 
 Use JDK 17 for development and testing. Core supports Java 11 and later. Audit requires Java 17 or later.
 
-These are two Maven JAR projects with separate POMs. Install Simplicity and Core before building Audit. Start with the [build and smoke checks](DEVELOPMENT.md).
+Install the compatible Simplicity snapshot, then run `mvn clean verify` at the repository root to build Core and Audit together. Start with the [build and smoke checks](DEVELOPMENT.md).
 
 - [Architecture and history](ARCHITECTURE.md) explains the module split, exported APIs, formats and known limits.
 - [Dictionary lookup](openspec/specs/dictionary-lookup/spec.md) and [RDF label auditing](openspec/specs/rdf-label-audit/spec.md) describe selected observable behavior.

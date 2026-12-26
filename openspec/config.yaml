@@ -4,9 +4,9 @@ skillsScope: project
 context: |
   Lingua-BG manages Bulgarian lexical data and audits local Turtle labels.
   Read ARCHITECTURE.md for exported contracts, packed UIDs and ordered lexemes.
-  Follow DEVELOPMENT.md for the two separate Maven builds and smoke checks.
+  Follow DEVELOPMENT.md for reactor and standalone Maven builds and smoke checks.
   Develop and test on JDK 17. Compile Core for Java 11, Audit and tests for Java 17.
-  Install Simplicity and Core before Audit. Neither project has baseline tests.
+  Install Simplicity before root verification. Install Core before standalone Audit builds. Neither project has baseline tests.
   Treat JPMS exports, Java signatures, dictionary files and CLI output as compatibility surfaces.
 
 rules:
@@ -27,7 +27,7 @@ operations:
   apply:
     guidance:
       - Trace the current implementation before editing and stay within the agreed tasks.
-      - Reinstall Core before checking Audit and report missing tests separately from failures.
+      - Reinstall Core before standalone Audit checks and report missing tests separately from failures.
   archive:
     guidance:
       - Confirm task completion, verification evidence and documentation consistency.
