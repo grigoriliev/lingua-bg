@@ -178,8 +178,13 @@ class PersistenceTest {
 		if (modules != null) cp += File.pathSeparator + modules;
 		Path output = temp.resolve(mode + ".log");
 		var process = new ProcessBuilder(
-			java.toString(), "-Xmx64m", "-cp", cp,
-			SnapshotProbe.class.getName(), mode, temp.resolve("snapshot.ser").toString()
+			java.toString(),
+			"-Xmx64m",
+			"-cp",
+			cp,
+			SnapshotProbe.class.getName(),
+			mode,
+			temp.resolve("snapshot.ser").toString()
 		)
 			.redirectErrorStream(true).redirectOutput(output.toFile()).start();
 		try {

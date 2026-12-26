@@ -35,11 +35,7 @@ public class LinguaBGAudit {
 		);
 
 		options.addOption(
-			Option.builder("f")
-				.longOpt("format")
-				.hasArg()
-				.desc("Input format (ttl/freedict)")
-				.get()
+			Option.builder("f").longOpt("format").hasArg().desc("Input format (ttl/freedict)").get()
 		);
 
 		options.addOption(

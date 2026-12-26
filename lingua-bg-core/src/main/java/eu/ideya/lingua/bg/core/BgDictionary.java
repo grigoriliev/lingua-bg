@@ -157,34 +157,43 @@ public class BgDictionary {
 
 			return null; // TODO: handle common and proper nouns
 		case ADJECTIVE:
-			return gluidMap.subMap (
-				BgGrammarType.getFirstAdjectiveTypeId(), true,
-				BgGrammarType.getLastAdjectiveTypeId(), true
+			return gluidMap.subMap(
+				BgGrammarType.getFirstAdjectiveTypeId(),
+				true,
+				BgGrammarType.getLastAdjectiveTypeId(),
+				true
 			);
 		case PRONOUN:
-			return gluidMap.subMap (
-				BgGrammarType.getFirstPronounTypeId(), true,
-				BgGrammarType.getLastPronounTypeId(), true
+			return gluidMap.subMap(
+				BgGrammarType.getFirstPronounTypeId(),
+				true,
+				BgGrammarType.getLastPronounTypeId(),
+				true
 			);
 		case NUMERAL:
-			return gluidMap.subMap (
-				BgGrammarType.getFirstNumeralTypeId(), true,
-				BgGrammarType.getLastNumeralTypeId(), true
+			return gluidMap.subMap(
+				BgGrammarType.getFirstNumeralTypeId(),
+				true,
+				BgGrammarType.getLastNumeralTypeId(),
+				true
 			);
 		case VERB:
-			return gluidMap.subMap (
-				BgGrammarType.getFirstVerbTypeId(), true,
-				BgGrammarType.getLastVerbTypeId(), true
+			return gluidMap.subMap(
+				BgGrammarType.getFirstVerbTypeId(), true, BgGrammarType.getLastVerbTypeId(), true
 			);
 		case ADVERB:
-			return gluidMap.subMap (
-				BgGrammarType.getFirstAdverbTypeId(), true,
-				BgGrammarType.getLastAdverbTypeId(), true
+			return gluidMap.subMap(
+				BgGrammarType.getFirstAdverbTypeId(),
+				true,
+				BgGrammarType.getLastAdverbTypeId(),
+				true
 			);
 		case CONJUNCTION:
-			return gluidMap.subMap (
-				BgGrammarType.getFirstConjunctionTypeId(), true,
-				BgGrammarType.getLastConjunctionTypeId(), true
+			return gluidMap.subMap(
+				BgGrammarType.getFirstConjunctionTypeId(),
+				true,
+				BgGrammarType.getLastConjunctionTypeId(),
+				true
 			);
 		}
 
