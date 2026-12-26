@@ -13,6 +13,8 @@ Set JAVA_HOME to a full JDK 17 and put its bin directory first on PATH. Check th
 
 Core uses `--release 11` to enforce Java 11 language and platform API limits (class file major 55). Verify dependencies separately on Java 11. Audit now emits Java 17 classes (major 61), up from Java 16. Consumers loading Audit classes must use Java 17 or later, as already required by Jena 5.6.0. These builds were verified with Maven 3.9.9.
 
+Both module POMs pin the same Compiler, Enforcer, Javadoc and Site plugin versions. Update both POMs together. Audit keeps Jena 5.6.0 for Java 17 compatibility. [Jena 6 requires Java 21](https://jena.apache.org/download/index.html).
+
 Resolve eu.ideya:simplicity:0.1.0-SNAPSHOT first. The example uses an existing sibling checkout (verified at 4aa248c). Core needs the protected resolver constructor introduced in Simplicity commit 4aa248c at build time and runtime. Refresh older snapshots even if their version matches. Maven needs repository access for uncached plugins and dependencies.
 
 ```sh
