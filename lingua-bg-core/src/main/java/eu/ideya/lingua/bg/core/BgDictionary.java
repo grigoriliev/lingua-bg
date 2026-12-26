@@ -242,8 +242,10 @@ public class BgDictionary {
 		} else {
 			if(duplicateCheck) {
 				for(WordEntry e : entryList) {
-					if( e.lemmaId       == entry.lemmaId &&
-						e.grammLabelUid == entry.grammLabelUid ) {
+					if(
+						e.lemmaId == entry.lemmaId &&
+						e.grammLabelUid == entry.grammLabelUid
+					) {
 						// TODO: implement notification system
 						System.err.println("word already added: " + entry);
 						System.err.println("duplicate of word: " + e);
