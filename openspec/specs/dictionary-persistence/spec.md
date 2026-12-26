@@ -4,6 +4,23 @@
 
 Describe how callers exchange ordered Bulgarian lexemes as text and restore trusted Core snapshots.
 
+## Characterization baseline (2026-12-26)
+
+[PersistenceTest](../../../lingua-bg-core/src/test/java/eu/ideya/lingua/bg/core/PersistenceTest.java) compares exported bytes with [local fixtures](../../../lingua-bg-core/src/test/resources/README.md). Text import assigns fresh IDs and rebuilds links. The reduced видя example retains three type 181 analyses in first-, second- and third-person order.
+
+| Input after a complete lemma | Observed result |
+| --- | --- |
+| Form spelling without a UID line | Import prints a diagnostic and returns. |
+| Form spelling followed by a nonnumeric UID | Import throws `NumberFormatException`. |
+
+Both paths retain the completed lemma and close the supplied stream. Callers cannot assume an unsuccessful import leaves the dictionary unchanged.
+
+The snapshot checks cover a trusted Core `b7b357c` fixture and a fresh round trip. They verify replacement across spelling, UID and ID indexes. Compatibility with older serialized class names remains unverified.
+
+### Known ID collision after restoration
+
+[KnownDefectTest](../../../lingua-bg-core/src/test/java/eu/ideya/lingua/bg/core/KnownDefectTest.java) uses separate writer and reader JVMs. Loading entries with IDs 1 and 2 before constructing any entries in the reader leaves the static counter at zero. The first new entry receives ID 1, colliding with the restored lemma. This is a risk for callers adding entries after restoration, outside the restoration guarantee below.
+
 ## Requirements
 
 ### Requirement: Full dictionary text export

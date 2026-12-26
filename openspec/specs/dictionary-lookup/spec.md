@@ -4,6 +4,16 @@
 
 Describe how clients add Bulgarian words and resolve spellings to lemmas. Examples assume valid grammatical labels, each lemma created and added before its contiguous forms, and valid form references.
 
+## Characterization baseline (2026-12-26)
+
+[DictionaryTest](../../../lingua-bg-core/src/test/java/eu/ideya/lingua/bg/core/DictionaryTest.java) exercises the insertion sequence used by BGLangTools. Add the lemma, construct its forms with the returned ID, then insert the batch before the next lemma. IDs are assigned at construction. An entry created in another dictionary can leave a gap without interrupting traversal. Consecutive lemmas give the first an empty form list, and traversal includes forms at the end of the dictionary.
+
+In BGLangTools revision `8548a53`, 34,919 of 65,376 lexemes in `dict.dat` contained a spelling with multiple UIDs. Across 1,082,971 entries, no lexeme repeated an identical spelling–UID pair. The suite uses small local examples and checks exact duplicates separately.
+
+### Known defect outside the ordering precondition
+
+If the form книги is constructed and added after the next lemma гора but references книга, `findLemmas("книги")` resolves книга. Traversal places книги under гора because it follows increasing entry IDs until the next lemma. [KnownDefectTest](../../../lingua-bg-core/src/test/java/eu/ideya/lingua/bg/core/KnownDefectTest.java) records this disagreement outside the supported ordering contract.
+
 ## Requirements
 
 ### Requirement: Entry identity and counts

@@ -4,6 +4,26 @@
 
 Define the packed grammatical values shared by dictionary entries, BTB tags and saved files.
 
+## Characterization baseline (2026-12-26)
+
+[GrammarTest](../../../lingua-bg-core/src/test/java/eu/ideya/lingua/bg/core/GrammarTest.java) checks these literal UIDs independently of tag round trips. The rendered tag can differ from the input. Parsing each rendered tag with the same type recovers its UID.
+
+| Type | Input | Decimal UID | Rendered |
+| --- | --- | ---: | --- |
+| 40 | `Ncfs` | 335544338 | `Ncfs--` |
+| 76 | `Afs` | 637534226 | `Afs-` |
+| 90 | `Ppe-os1` | 754975376 | `Pp--os1--` |
+| 131 | `Mcms` | 1098907793 | `Mcms-` |
+| 142 | `Vxitf-r1s` | 1191445648 | `Vxitf-r1s` |
+
+For candidate `Nc` and requested features `Ncfp`, `differentTags` returns false because the shared positions agree. `hasFeatures` also returns false because the candidate lacks required positions.
+
+[GrammarResourceTest](../../../lingua-bg-core/src/test/java/eu/ideya/lingua/bg/core/GrammarResourceTest.java) covers type 90 pronouns and verb headers 142 and 143. A missing tab or a lexical class mismatch at the start of a later group produces a diagnostic. The loader returns with the previous group intact and closes the stream.
+
+### Known conversion defects
+
+[KnownDefectTest](../../../lingua-bg-core/src/test/java/eu/ideya/lingua/bg/core/KnownDefectTest.java) records three asymmetric conversions. Types 190, 191 and 192 render as `I`, `T` and `R` respectively. The typed parser returns `-1` for each corresponding tag and type. These observations do not require future parsers to reject those tags.
+
 ## Requirements
 
 ### Requirement: Grammar type representation

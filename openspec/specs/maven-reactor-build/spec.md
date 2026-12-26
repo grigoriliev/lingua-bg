@@ -4,6 +4,22 @@
 
 Define how developers build Core and Audit together while retaining independent module builds and publication.
 
+## Characterization baseline (2026-12-26)
+
+At commit `644b124`, the JDK 17 Maven reactor ran 30 Core cases with zero failures, errors or skips. The count describes this baseline and can grow as coverage expands. Audit had an empty test phase and separate CLI smoke checks.
+
+| Core suite | Cases |
+| --- | ---: |
+| DictionaryTest | 5 |
+| GrammarTest | 9 |
+| GrammarResourceTest | 4 |
+| PersistenceTest | 7 |
+| KnownDefectTest | 5 |
+
+The five [known-defect cases](../../../DEVELOPMENT.md#core-characterization-tests) run by default. A passing case reproduces a limitation. Review any changed observation when fixing the underlying behavior. The remaining cases cover contracts and observed behavior.
+
+Standalone Core, selected Core and full reactor verification passed. An offline Core run with cached dependencies and no sibling checkout also passed. In a disposable copy, zero discovered tests and a deliberately failing assertion each failed the Core build.
+
 ## Requirements
 
 ### Requirement: Repository reactor
