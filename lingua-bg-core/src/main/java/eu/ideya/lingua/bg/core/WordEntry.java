@@ -69,8 +69,8 @@ public class WordEntry implements Comparable<WordEntry>, Serializable {
 	 */
 	public boolean sameAs(WordEntry we) {
 		if(!word.equals(we.word)) return false;
-        return grammLabelUid == we.grammLabelUid;
-    }
+		return grammLabelUid == we.grammLabelUid;
+	}
 
 	@Override
 	public boolean equals(Object obj) {

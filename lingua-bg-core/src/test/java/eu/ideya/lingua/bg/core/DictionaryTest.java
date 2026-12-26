@@ -63,7 +63,9 @@ class DictionaryTest {
 		var lemma = dict.addWord("книга", 335544338, -1);
 		var first = new WordEntry("книги", lemma.id, 335544354);
 		new BgDictionary().addWord("друга", 335544338, -1);
-		var second = new WordEntry("книгата", lemma.id, BTBUtils.getGrammLabelUid("Ncfsd", 40 << 23));
+		var second = new WordEntry(
+			"книгата", lemma.id, BTBUtils.getGrammLabelUid("Ncfsd", 40 << 23)
+		);
 		var batch = new WordEntry[]{first, second};
 		for (var form : batch) assertSame(form, dict.addWord(form));
 		dict.addWord("вода", 335544338, -1);

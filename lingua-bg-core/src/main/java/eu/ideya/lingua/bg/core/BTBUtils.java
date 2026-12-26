@@ -1388,7 +1388,9 @@ public class BTBUtils {
 		}
 	}
 
-	private static void readLexeme(ArrayList<String> lines, int uid, BgDictionary dict) throws Exception {
+	private static void readLexeme(
+		ArrayList<String> lines, int uid, BgDictionary dict
+	) throws Exception {
 		if(lines.isEmpty()) return;
 
 		WordEntry we = readWordEntry(lines.get(0), -1, uid);

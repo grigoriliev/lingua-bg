@@ -53,7 +53,9 @@ public final class SnapshotProbe {
 		for (int i = 0; i < count; i++) new WordEntry("град", -1, 8388625);
 	}
 
-	private static void checkLexeme(BgDictionary dict, WordEntry lemma, WordEntry form) throws Exception {
+	private static void checkLexeme(
+		BgDictionary dict, WordEntry lemma, WordEntry form
+	) throws Exception {
 		var byUid = dict.getWordsByGrammTypeId(40 << 23);
 		for (var entry : new WordEntry[]{lemma, form}) {
 			assertSame(entry, dict.getWordEntryById(entry.id));

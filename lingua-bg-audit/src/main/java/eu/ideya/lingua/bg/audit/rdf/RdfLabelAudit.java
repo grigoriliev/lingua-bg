@@ -26,7 +26,8 @@ public class RdfLabelAudit implements RdfAudit {
 
 	@Override
 	public String description() {
-		return "Reports statistics on rdfs:label usage in a Jena Model,\n including total counts and breakdowns by language tag.";
+		return "Reports statistics on rdfs:label usage in a Jena Model,\n"
+			+ " including total counts and breakdowns by language tag.";
 	}
 
 	@Override
@@ -38,7 +39,7 @@ public class RdfLabelAudit implements RdfAudit {
 		).collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
 
 		final Map<String, Number> map = new TreeMap<>();
-        map.putAll(result);
+		map.putAll(result);
 		return new AuditResult(map);
 	}
 }

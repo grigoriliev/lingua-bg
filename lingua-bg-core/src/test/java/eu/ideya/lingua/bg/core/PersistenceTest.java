@@ -35,7 +35,9 @@ class PersistenceTest {
 		var book = dict.addWord("книга", 335544338, -1);
 		dict.addWord("книги", 335544354, book.id);
 		dict.exportToFile(file.toString());
-		assertArrayEquals("\nкнига\n335544338\nкниги\n335544354\n".getBytes(UTF_8), Files.readAllBytes(file));
+		assertArrayEquals(
+			"\nкнига\n335544338\nкниги\n335544354\n".getBytes(UTF_8), Files.readAllBytes(file)
+		);
 		var forest = dict.addWord("гора", 335544338, -1);
 		dict.addWord("гори", 335544354, forest.id);
 		dict.exportToFile(file.toString());
@@ -87,7 +89,9 @@ class PersistenceTest {
 		dict.addWord("видя", 1518866320, original.id);
 		Path file = temp.resolve("verb.txt");
 		dict.exportToFile(file.toString());
-		assertEquals("\nвидя\n1518603920\nвидя\n1518866192\nвидя\n1518866320\n", Files.readString(file));
+		assertEquals(
+			"\nвидя\n1518603920\nвидя\n1518866192\nвидя\n1518866320\n", Files.readString(file)
+		);
 
 		var restored = new BgDictionary();
 		restored.importFromFile(file.toString());
@@ -167,12 +171,16 @@ class PersistenceTest {
 	private void probe(String mode) throws Exception {
 		Path java = Path.of(System.getProperty("java.home"), "bin", "java");
 		// Surefire separates the patched test classes from the production modules.
-		String cp = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
+		String cp = System.getProperty(
+			"surefire.test.class.path", System.getProperty("java.class.path")
+		);
 		String modules = System.getProperty("jdk.module.path");
 		if (modules != null) cp += File.pathSeparator + modules;
 		Path output = temp.resolve(mode + ".log");
-		var process = new ProcessBuilder(java.toString(), "-Xmx64m", "-cp", cp, SnapshotProbe.class.getName(),
-			mode, temp.resolve("snapshot.ser").toString())
+		var process = new ProcessBuilder(
+			java.toString(), "-Xmx64m", "-cp", cp,
+			SnapshotProbe.class.getName(), mode, temp.resolve("snapshot.ser").toString()
+		)
 			.redirectErrorStream(true).redirectOutput(output.toFile()).start();
 		try {
 			assertTrue(process.waitFor(60, TimeUnit.SECONDS), mode + " probe timed out");

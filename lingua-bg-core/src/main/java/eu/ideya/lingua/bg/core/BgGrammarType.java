@@ -143,7 +143,7 @@ public class BgGrammarType {
 		// remove any additional grammatical label UID info
 		typeId &= (numBgTypeMask | bgSuffixMask);
 
-		 return typeId | grammLabelUid;
+		return typeId | grammLabelUid;
 	}
 
 	/**
@@ -212,9 +212,9 @@ public class BgGrammarType {
 	 * @param type A string representation of the BG grammatical type.
 	 */
 	public BgGrammarType(String type) {
-		 int t = getTypeId(type);
-		 code = getCodeById(t);
-		 suffix = getSuffixById(t);
+		int t = getTypeId(type);
+		code = getCodeById(t);
+		suffix = getSuffixById(t);
 	}
 
 	public char getSuffix(int typeId) {

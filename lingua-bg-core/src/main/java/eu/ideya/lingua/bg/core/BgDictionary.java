@@ -143,8 +143,9 @@ public class BgDictionary {
 
 	}
 
-	private NavigableMap<Integer, TreeSet<WordEntry>>
-	getMapByLexicalClass(GrammaticalLabel.LexicalClass lexicalClass) {
+	private NavigableMap<Integer, TreeSet<WordEntry>> getMapByLexicalClass(
+		GrammaticalLabel.LexicalClass lexicalClass
+	) {
 		if(lexicalClass == null) return gluidMap;
 
 		switch(lexicalClass) {
@@ -242,7 +243,7 @@ public class BgDictionary {
 			if(duplicateCheck) {
 				for(WordEntry e : entryList) {
 					if( e.lemmaId       == entry.lemmaId &&
-					    e.grammLabelUid == entry.grammLabelUid ) {
+						e.grammLabelUid == entry.grammLabelUid ) {
 						// TODO: implement notification system
 						System.err.println("word already added: " + entry);
 						System.err.println("duplicate of word: " + e);
@@ -259,7 +260,9 @@ public class BgDictionary {
 		return newWord;
 	}
 
-	private void addWordToGluidMap(WordEntry entry, boolean newWord, boolean duplicateCheck) throws Exception {
+	private void addWordToGluidMap(
+		WordEntry entry, boolean newWord, boolean duplicateCheck
+	) throws Exception {
 		boolean b = true;
 
 		TreeSet<WordEntry> entryList = gluidMap.get(entry.grammLabelUid);
@@ -286,7 +289,7 @@ public class BgDictionary {
 			}
 
 			if(b) entryList.add(entry);
-		 }
+		}
 	}
 
 	/**
@@ -525,7 +528,7 @@ public class BgDictionary {
 		return find(s, exactMatch, null, q);
 	}
 
-	public ArrayList<WordEntry> find (
+	public ArrayList<WordEntry> find(
 		String s, boolean exactMatch, GrammaticalLabel.LexicalClass c, SearchQuery q
 	) {
 		if(exactMatch) return findExactMatches(s, c, q);
@@ -597,7 +600,7 @@ public class BgDictionary {
 		TreeSet<WordEntry> words = map.get(s);
 		if(words == null) return res;
 
-        res.addAll(words);
+		res.addAll(words);
 
 		return res;
 	}
@@ -605,7 +608,7 @@ public class BgDictionary {
 	/**
 	 * Returns a list of all words equals to the specified string.
 	 */
-	public ArrayList<WordEntry> findExactMatches (
+	public ArrayList<WordEntry> findExactMatches(
 		String s, final GrammaticalLabel.LexicalClass c, SearchQuery q
 	) {
 		ArrayList<WordEntry> res = new ArrayList<>();
@@ -662,8 +665,8 @@ public class BgDictionary {
 	public void printAllWordsByGrammType() {
 		int t = BgGrammarType.getTypeId("1");
 		while(t != -1) {
-			 SortedMap<Integer, TreeSet<WordEntry>> map = getWordsByGrammTypeId(t);
-			 if(!map.isEmpty()) {
+			SortedMap<Integer, TreeSet<WordEntry>> map = getWordsByGrammTypeId(t);
+			if(!map.isEmpty()) {
 				System.out.println();
 				System.out.println(BgGrammarType.getTypeById(t));
 				for(TreeSet<WordEntry> ts : map.values()) {
@@ -671,7 +674,7 @@ public class BgDictionary {
 						System.out.println(we.toString());
 					}
 				}
-			 }
+			}
 
 			t = BgGrammarType.getNextTypeId(t);
 		}
@@ -1062,7 +1065,7 @@ public class BgDictionary {
 		}
 
 		if(str.length() == 3) {
-            return str.charAt(2) == '.';
+			return str.charAt(2) == '.';
 		}
 
 		return false;

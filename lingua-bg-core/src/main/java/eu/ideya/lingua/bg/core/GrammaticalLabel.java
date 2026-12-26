@@ -34,11 +34,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                LexicalClass(String name) { this.name = name; }
+		LexicalClass(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 
 	}
 
@@ -50,11 +49,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                Gender(String name) { this.name = name; }
+		Gender(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 	}
 
 	public static enum Person {
@@ -65,11 +63,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                Person(String name) { this.name = name; }
+		Person(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 	}
 
 	public static enum Article {
@@ -80,11 +77,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                Article(String name) { this.name = name; }
+		Article(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 	}
 
 	public static enum Number {
@@ -96,11 +92,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                Number(String name) { this.name = name; }
+		Number(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 	}
 
 	public static enum NounType {
@@ -109,11 +104,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                NounType(String name) { this.name = name; }
+		NounType(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 	}
 
 	public static enum NounCase {
@@ -124,11 +118,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                NounCase(String name) { this.name = name; }
+		NounCase(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 	}
 
 	public static enum AdjectiveCase {
@@ -150,11 +143,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                PronounType(String name) { this.name = name; }
+		PronounType(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 
 	}
 
@@ -166,11 +158,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                PronounCase(String name) { this.name = name; }
+		PronounCase(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 	}
 
 	public static enum PronounForm {
@@ -181,11 +172,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                PronounForm(String name) { this.name = name; }
+		PronounForm(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 	}
 
 	public static enum VerbType {
@@ -198,11 +188,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                VerbType(String name) { this.name = name; }
+		VerbType(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 	}
 
 
@@ -212,11 +201,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                Aspect(String name) { this.name = name; }
+		Aspect(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 
 	}
 
@@ -226,28 +214,28 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                Transitivity(String name) { this.name = name; }
+		Transitivity(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 
 	}
 
 	public static enum VerbForm {
-		FINITE_INDICATIVE(i18n().getLabel("VerbForm.FINITE_INDICATIVE")), // Izyavitelno (realno) naklonenie
+		// Izyavitelno (realno) naklonenie
+		FINITE_INDICATIVE(i18n().getLabel("VerbForm.FINITE_INDICATIVE")),
 		FINITE_IMPERATIVE(i18n().getLabel("VerbForm.FINITE_IMPERATIVE")), // Povelitelno naklonenie
 		FINITE_CONDITIONAL(i18n().getLabel("VerbForm.FINITE_CONDITIONAL")), // Uslovno naklonenie
 		NONFINITE_PARTICIPLE(i18n().getLabel("VerbForm.NONFINITE_PARTICIPLE")), // Prichastie
-		NONFINITE_GERUND(i18n().getLabel("VerbForm.NONFINITE_GERUND")); // Otglagolno syshtestvitelno?
+		// Otglagolno syshtestvitelno?
+		NONFINITE_GERUND(i18n().getLabel("VerbForm.NONFINITE_GERUND"));
 
 		private final String name;
 
-                VerbForm(String name) { this.name = name; }
+		VerbForm(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 
 	}
 
@@ -258,11 +246,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                Voice(String name) { this.name = name; }
+		Voice(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 
 	}
 
@@ -275,11 +262,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                Tense(String name) { this.name = name; }
+		Tense(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 
 	}
 
@@ -292,11 +278,10 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 
 		private final String name;
 
-                NumeralType(String name) { this.name = name; }
+		NumeralType(String name) { this.name = name; }
 
 		@Override
-                public String
-                toString() { return name; }
+		public String toString() { return name; }
 
 	}
 
@@ -486,48 +471,48 @@ public class GrammaticalLabel implements Comparable<GrammaticalLabel> {
 	 */
 	public static boolean isCommonNoun(int grammLabelUid) {
 		int code = BgGrammarType.getCodeById(grammLabelUid);
-        return code >= 1 && code <= 75;
-    }
+		return code >= 1 && code <= 75;
+	}
 
 	/**
 	 * Determines whether the specified grammatical label is representing a noun.
 	 */
 	public static boolean isProperNoun(int grammLabelUid) {
 		int code = BgGrammarType.getCodeById(grammLabelUid);
-        return code >= 193 && code <= 207;
-    }
+		return code >= 193 && code <= 207;
+	}
 
 	/**
 	 * Determines whether the specified grammatical label is representing an adjective.
 	 */
 	public static boolean isAdjective(int grammLabelUid) {
 		int code = BgGrammarType.getCodeById(grammLabelUid);
-        return code >= 76 && code <= 89;
-    }
+		return code >= 76 && code <= 89;
+	}
 
 	/**
 	 * Determines whether the specified grammatical label is representing a pronoun.
 	 */
 	public static boolean isPronoun(int grammLabelUid) {
 		int code = BgGrammarType.getCodeById(grammLabelUid);
-        return code >= 90 && code <= 130;
-    }
+		return code >= 90 && code <= 130;
+	}
 
 	/**
 	 * Determines whether the specified grammatical label is representing a numeral.
 	 */
 	public static boolean isNumeral(int grammLabelUid) {
 		int code = BgGrammarType.getCodeById(grammLabelUid);
-        return code >= 131 && code <= 141;
-    }
+		return code >= 131 && code <= 141;
+	}
 
 	/**
 	 * Determines whether the specified grammatical label is representing a verb.
 	 */
 	public static boolean isVerb(int grammLabelUid) {
 		int code = BgGrammarType.getCodeById(grammLabelUid);
-        return code >= 142 && code <= 187;
-    }
+		return code >= 142 && code <= 187;
+	}
 
 	/**
 	 * Determines whether the specified grammatical label is representing an adverb.
