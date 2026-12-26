@@ -1,5 +1,42 @@
 # Java style
 
+## Indentation and line length
+
+- Use tabs for indentation.
+- Limit lines to 100 columns, counting each tab as four spaces.
+- Exceed 100 columns only when wrapping the line would significantly reduce
+  readability.
+
+## Method declarations
+
+When a method declaration exceeds 100 columns, including indentation, wrap it
+as follows.
+
+- Break immediately after the opening parenthesis.
+- Indent each parameter line one tab beyond the declaration.
+- Keep all parameters on one line if they fit within 100 columns. Otherwise,
+  put exactly one parameter per line, starting with the first parameter.
+- Start the closing parenthesis on a new line at the declaration's indentation.
+  Keep the `throws` clause, if present, and the opening brace on that line
+  when they fit.
+
+```java
+private void addWordToGluidMap(
+	WordEntry entry, boolean newWord, boolean duplicateCheck
+) throws Exception {
+```
+
+When the full parameter list exceeds 100 columns, use this layout.
+
+```java
+private void addWordToGluidMap(
+	WordEntry entry,
+	boolean newWord,
+	boolean duplicateCheck,
+	Map<Integer, List<WordEntry>> entriesByGrammarLabel
+) throws Exception {
+```
+
 ## Imports
 
 Follow Google Java Style for import organization.
