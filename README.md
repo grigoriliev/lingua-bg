@@ -10,3 +10,20 @@ Install the compatible Simplicity snapshot, then run `mvn clean verify` at the r
 - [Architecture and history](ARCHITECTURE.md) explains the module split, exported APIs, formats and known limits.
 - [Dictionary lookup](openspec/specs/dictionary-lookup/spec.md) and [RDF label auditing](openspec/specs/rdf-label-audit/spec.md) describe selected observable behavior.
 - [Agent instructions](AGENTS.md) cover the OpenSpec workflow for future changes.
+
+## Commit messages
+
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+for new commits. Write a short, imperative summary in the form
+`type(scope): description`. The scope names the affected area. If no scope
+fits, omit the parentheses, as in `chore: clean up project files`.
+
+| Change | Example |
+| --- | --- |
+| New feature | `feat(i18n): add locale fallback support` |
+| Bug fix | `fix(stream): preserve iterator encounter order` |
+| Documentation | `docs(readme): document Maven setup` |
+| Tests | `test(i18n): cover missing resource bundles` |
+| Refactoring | `refactor(i18n): simplify bundle lookup` |
+| Build or dependencies | `build(maven): update compiler plugin` |
+| Maintenance | `chore(openspec): archive completed change` |
