@@ -6,6 +6,10 @@ Use OpenSpec for changes to behavior, public APIs, data formats, module boundari
 
 Keep Core and Audit targets distinct. Review JPMS exports, UID encoding, lemma order, serialization, stream ownership and CLI output where affected. Run the applicable Maven and smoke checks. Report empty test phases and environmental failures explicitly.
 
+## Code style
+
+Read and follow [JAVA_STYLE.md](JAVA_STYLE.md) when writing or editing Java code.
+
 ## Commit messages
 
 Follow the [Conventional Commits guidance](README.md#commit-messages) for
