@@ -2,7 +2,6 @@ package eu.ideya.lingua.bg.audit;
 
 import eu.ideya.lingua.bg.audit.internal.DefaultAuditRegistry;
 import eu.ideya.lingua.bg.audit.rdf.RdfAudit;
-
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -11,7 +10,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
 import org.apache.commons.cli.CommandLine;
 import org.apache.commons.cli.CommandLineParser;
 import org.apache.commons.cli.DefaultParser;

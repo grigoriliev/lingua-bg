@@ -3,7 +3,6 @@ package eu.ideya.lingua.bg.audit.internal;
 import eu.ideya.lingua.bg.audit.Audit;
 import eu.ideya.lingua.bg.audit.AuditRegistry;
 import eu.ideya.lingua.bg.audit.rdf.RdfLabelAudit;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;

@@ -1,11 +1,17 @@
 package eu.ideya.lingua.bg.core;
 
+import static eu.ideya.lingua.bg.core.GrammaticalLabel.encodeNumber;
+import static eu.ideya.lingua.bg.core.GrammaticalLabel.getGender;
+import static eu.ideya.lingua.bg.core.GrammaticalLabel.getPerson;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import eu.ideya.lingua.bg.core.GrammaticalLabel.Gender;
+import eu.ideya.lingua.bg.core.GrammaticalLabel.Person;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-
-import static eu.ideya.lingua.bg.core.GrammaticalLabel.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 class GrammarTest {
 	@Test

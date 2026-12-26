@@ -17,7 +17,6 @@
 package eu.ideya.lingua.bg.core;
 
 import eu.ideya.lingua.bg.core.GrammaticalLabel.PronounForm;
-
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;

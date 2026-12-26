@@ -1,6 +1,8 @@
 package eu.ideya.lingua.bg.core;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 /** Run in a fresh JVM to isolate the class-wide entry counter. */
 public final class SnapshotProbe {

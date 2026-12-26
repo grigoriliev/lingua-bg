@@ -4,12 +4,10 @@ import eu.ideya.lingua.bg.audit.AuditCategory;
 import eu.ideya.lingua.bg.audit.AuditId;
 import eu.ideya.lingua.bg.audit.AuditResult;
 import eu.ideya.simplicity.util.StreamUtils;
-
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.vocabulary.RDFS;
 
