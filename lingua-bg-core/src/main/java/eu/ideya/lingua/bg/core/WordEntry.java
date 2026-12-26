@@ -16,6 +16,8 @@
 
 package eu.ideya.lingua.bg.core;
 
+import java.io.IOException;
+import java.io.ObjectInputStream;
 import java.io.Serializable;
 
 /**
@@ -41,6 +43,12 @@ public class WordEntry implements Comparable<WordEntry>, Serializable {
 		this.id = ++counter;
 		this.lemmaId = lemmaId;
 		this.grammLabelUid = grammLabelUid;
+	}
+
+	private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+		in.defaultReadObject();
+		// Deserialization bypasses the constructor that normally advances the counter.
+		counter = Math.max(counter, id);
 	}
 
 	public boolean isLemma() { return lemmaId == -1; }

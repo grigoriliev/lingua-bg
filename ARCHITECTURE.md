@@ -38,7 +38,7 @@ VERIFIED — Consult BgDictionary and BTBUtils before interchanging data.
 | exportToFile / importFromStream | UTF-8. Each lemma starts with a blank line, then alternating spelling and decimal UID lines for lemma and forms. Import appends, creates new IDs, disables duplicate checking and closes its reader and supplied stream. Truncation can leave partial results. |
 | exportLemmasToFile / importLemmasFromFile | Separate lemma-only text routines. Do not feed this directly to the full dictionary reader. |
 | BTBUtils.loadGrammarTypeResource | UTF-8 type header, tab-separated word and tag rows, blank-separated lexemes. A type can carry forward. Checks lexical class, replaces synthetic type and closes the reader. Catches and prints parsing exceptions. |
-| writeToFile / readFromFile | Java object streams write and replace spelling, UID and ID maps in that order. Use only trusted inputs. WordEntry has no explicit serialVersionUID and reading does not reseed its static counter. Adding entries after loading in a fresh JVM risks ID collisions. |
+| writeToFile / readFromFile | Java object streams write and replace spelling, UID and ID maps in that order. Use only trusted inputs. Deserializing each WordEntry advances the shared counter to at least its ID. Even a partial read can leave gaps. Allocation remains sequential and assumes the next ID fits in an int. |
 
 ## Following an audit
 

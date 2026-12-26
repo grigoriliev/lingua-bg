@@ -17,9 +17,9 @@ Both paths retain the completed lemma and close the supplied stream. Callers can
 
 The snapshot checks cover a trusted Core `b7b357c` fixture and a fresh round trip. They verify replacement across spelling, UID and ID indexes. Compatibility with older serialized class names remains unverified.
 
-### Known ID collision after restoration
+### Entry IDs after restoration
 
-[KnownDefectTest](../../../lingua-bg-core/src/test/java/eu/ideya/lingua/bg/core/KnownDefectTest.java) uses separate writer and reader JVMs. Loading entries with IDs 1 and 2 before constructing any entries in the reader leaves the static counter at zero. The first new entry receives ID 1, colliding with the restored lemma. This is a risk for callers adding entries after restoration, outside the restoration guarantee below.
+[PersistenceTest](../../../lingua-bg-core/src/test/java/eu/ideya/lingua/bg/core/PersistenceTest.java) uses separate writer and reader JVMs. After restoring книга and книги with IDs 1 and 2, the reader adds гора and гори with IDs 3 and 4 and checks all three indexes. Additional cases cover gaps, a higher existing counter and an empty snapshot.
 
 ## Requirements
 
@@ -57,3 +57,29 @@ Core SHALL replace dictionary contents from a trusted snapshot of the current fo
 - **WHEN** the snapshot is loaded into a dictionary containing only град
 - **THEN** град is absent and spelling, UID and ID lookups agree on the two restored entries
 - **AND** книги resolves to the original lemma ID and appears in its lexeme
+
+### Requirement: Entry allocation after snapshot restoration
+
+After a successful trusted snapshot restore, Core SHALL assign the next constructed entry one more than the highest ID previously allocated or restored by the same class, starting at 1 if none exist. This applies to sequential operations while the next ID fits in a signed 32-bit integer.
+
+#### Scenario: Append a lexeme in a fresh JVM
+- **GIVEN** a fresh JVM restores книга with ID 1 and its form книги with ID 2
+- **WHEN** the caller adds гора and its form гори in that order
+- **THEN** гора receives ID 3 and гори receives ID 4
+- **AND** spelling, grammatical UID and ID lookups agree on all four entries
+- **AND** книги resolves to книга and гори resolves to гора, each as the only form in its respective lexeme
+
+#### Scenario: Snapshot contains gaps
+- **GIVEN** a fresh JVM restores entries with IDs 1 and 7 only
+- **WHEN** the caller constructs an entry directly
+- **THEN** its ID is 8
+
+#### Scenario: Another dictionary has already allocated higher IDs
+- **GIVEN** the highest ID allocated in the JVM is 12
+- **WHEN** a caller restores a snapshot with maximum ID 2 and constructs another entry
+- **THEN** its ID is 13
+
+#### Scenario: Empty snapshot
+- **GIVEN** the highest allocated ID is 5
+- **WHEN** a caller restores an empty snapshot and constructs another entry
+- **THEN** its ID is 6

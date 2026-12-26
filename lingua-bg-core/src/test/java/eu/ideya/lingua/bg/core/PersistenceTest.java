@@ -1,7 +1,9 @@
 package eu.ideya.lingua.bg.core;
 
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -132,5 +134,47 @@ class PersistenceTest {
 		assertEquals(lemmaId, form.lemmaId);
 		assertArrayEquals(new WordEntry[]{book}, restored.findLemmas("книги"));
 		assertArrayEquals(new WordEntry[]{form}, restored.getLexemes("книга")[0].forms);
+	}
+
+	@Test
+	void appendAfterRestoreInFreshJvm() throws Exception {
+		probe("write");
+		probe("read");
+	}
+
+	@Test
+	void restoreUsesHighestIdAcrossGaps() throws Exception {
+		probe("writeSparse");
+		probe("readSparse");
+	}
+
+	@Test
+	void restoreKeepsHigherCounter() throws Exception {
+		probe("write");
+		probe("readAfterTwelve");
+	}
+
+	@Test
+	void emptyRestoreKeepsCounter() throws Exception {
+		probe("readEmpty");
+	}
+
+	private void probe(String mode) throws Exception {
+		Path java = Path.of(System.getProperty("java.home"), "bin", "java");
+		// Surefire separates the patched test classes from the production modules.
+		String cp = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
+		String modules = System.getProperty("jdk.module.path");
+		if (modules != null) cp += File.pathSeparator + modules;
+		Path output = temp.resolve(mode + ".log");
+		var process = new ProcessBuilder(java.toString(), "-Xmx64m", "-cp", cp, SnapshotProbe.class.getName(),
+			mode, temp.resolve("snapshot.ser").toString())
+			.redirectErrorStream(true).redirectOutput(output.toFile()).start();
+		try {
+			assertTrue(process.waitFor(60, TimeUnit.SECONDS), mode + " probe timed out");
+			String result = Files.readString(output).strip();
+			assertEquals(0, process.exitValue(), result);
+		} finally {
+			if (process.isAlive()) process.destroyForcibly();
+		}
 	}
 }

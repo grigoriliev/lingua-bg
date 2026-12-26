@@ -40,9 +40,9 @@ For standalone Audit builds, install Core again after changes so Audit sees the 
 
 Run `mvn -f lingua-bg-core/pom.xml test` for the whole suite. Run
 `mvn -f lingua-bg-core/pom.xml test -Dgroups=known-defect` to isolate
-late-form traversal, asymmetric BTB parsing and ID reuse after restoration.
-These cases run by default and record current limitations. The ID check starts
-two short-lived Java processes to isolate the static entry counter.
+late-form traversal and asymmetric BTB parsing. These cases run by default
+and record current limitations. PersistenceTest uses separate JVMs to verify
+that entries created after snapshot restoration receive fresh IDs.
 
 When a fix changes an observation, review the intended behavior and its
 compatibility impact. Move the corrected case into the appropriate regression
