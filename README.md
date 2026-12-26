@@ -3,7 +3,7 @@ A Java library designed to represent and manage linguistic data for the Bulgaria
 
 Use [Core](lingua-bg-core/README.md) to encode Bulgarian morphology, group inflected forms under lemmas, search dictionaries and exchange linguistic data. Use [Audit](lingua-bg-audit/pom.xml) to count RDF labels by language in a local Turtle file. Supply your own data. This repository ships neither a dictionary corpus nor a hosted service.
 
-Use JDK 17 for development and testing. Core supports Java 11 and later. Audit requires Java 17 or later.
+Use JDK 21 for development and testing. Core supports Java 11 and later. Audit requires Java 21 or later.
 
 Install the compatible Simplicity snapshot, then run `mvn clean verify` at the repository root to build Core and Audit together. Start with the [build and smoke checks](DEVELOPMENT.md).
 

@@ -5,7 +5,7 @@ context: |
   Lingua-BG manages Bulgarian lexical data and audits local Turtle labels.
   Read ARCHITECTURE.md for exported contracts, packed UIDs and ordered lexemes.
   Follow DEVELOPMENT.md for reactor and standalone Maven builds and smoke checks.
-  Develop and test on JDK 17. Compile Core for Java 11, Audit and tests for Java 17.
+  Develop and test on JDK 21. Compile Core for Java 11, Audit and tests for Java 21.
   Install Simplicity before root verification. Install Core before standalone Audit builds. Core has self-contained characterization tests. Audit has manual smoke checks only.
   Treat JPMS exports, Java signatures, dictionary files and CLI output as compatibility surfaces.
 

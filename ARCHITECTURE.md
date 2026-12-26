@@ -15,7 +15,7 @@ VERIFIED — Read the [Core descriptor](lingua-bg-core/src/main/java/module-info
 | Component | Maven compile dependencies | Java module boundary |
 | --- | --- | --- |
 | eu.ideya.lingua.bg.core | eu.ideya:simplicity:0.1.0-SNAPSHOT | Requires Simplicity. Exports dictionary, grammar, tag and I18n APIs. Does not export core.util. |
-| eu.ideya.lingua.bg.audit | Core 0.1.0-SNAPSHOT, Commons CLI 1.11.0, apache-jena 5.6.0 (POM) | Requires CLI, Jena ARQ/Core, Commons Compress/Lang3 and Simplicity. No requires on Core. Neither audit.rdf nor audit.internal is exported. |
+| eu.ideya.lingua.bg.audit | Core 0.1.0-SNAPSHOT, Commons CLI 1.11.0, apache-jena 6.4.0 (POM) | Requires CLI, Jena ARQ/Core, Commons Compress/Lang3 and Simplicity. No requires on Core. Neither audit.rdf nor audit.internal is exported. |
 
 VERIFIED — Audit uses Simplicity's StreamUtils through the Maven dependency graph. Core supplies a transitive Maven dependency even though Audit imports no Core classes. Changing either POM can therefore break the other build. No DI container, reflective registration, service-provider declarations, explicit annotation processors, native bindings, database or server in project sources. Application diagnostics use console streams and stack traces. Third-party libraries can log separately.
 

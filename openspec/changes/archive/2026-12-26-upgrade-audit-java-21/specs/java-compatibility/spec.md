@@ -1,0 +1,49 @@
+## MODIFIED Requirements
+
+### Requirement: Core supports Java 11
+The Core production build on JDK 21 SHALL enforce Java 11 language and platform API limits and produce a JAR usable on Java 11 with its runtime dependencies.
+
+#### Scenario: Java 11 consumer
+- **WHEN** a Java 11 application loads the packaged Core module with compatible Simplicity and looks up a stored lemma
+- **THEN** the lookup returns that lemma and Core class files have major version 55
+
+#### Scenario: Newer platform API in production
+- **WHEN** Core production code calls Stream.toList() on JDK 21
+- **THEN** compilation fails because the method is unavailable in Java 11
+
+### Requirement: Core resolves packaged resource bundles
+Core SHALL load its errors, labels and messages on the classpath and module path on Java 11, 17 and 21 with compatible Simplicity while keeping its resource package closed and requiring no access overrides.
+
+#### Scenario: Initialize grammar labels
+- **WHEN** a consumer converts Ncfs using BTBUtils and inserts книга as a lemma
+- **THEN** initialization succeeds and lookup returns the stored lemma
+
+#### Scenario: Reload with fallback
+- **WHEN** a consumer changes the locale from en_US to bg_BG with only root bundles packaged
+- **THEN** all three bundles reload successfully and WordEntry.lemma retains its root label
+
+## REMOVED Requirements
+
+### Requirement: Audit targets Java 17
+**Reason**: Jena 6 requires JDK 21.
+**Migration**: Use JDK 21 for builds, tests and Audit execution.
+
+### Requirement: Java 17 tests
+**Reason**: Jena 6 requires JDK 21.
+**Migration**: Use JDK 21 for builds, tests and Audit execution.
+
+## ADDED Requirements
+
+### Requirement: Audit targets Java 21
+Audit SHALL build on JDK 21 and distribute Java 21 classes runnable with its dependencies on Java 21.
+
+#### Scenario: Packaged audit
+- **WHEN** the packaged auditor processes an empty local Turtle file on Java 21
+- **THEN** it prints only the audit heading on standard output and its own classes have major version 65
+
+### Requirement: Java 21 tests
+Both projects SHALL support compiling and running tests on JDK 21 with Java 21 language features and APIs.
+
+#### Scenario: Test uses a record
+- **WHEN** either project compiles and executes a test using a record on JDK 21
+- **THEN** the test runs with class file major version 65 and the production JAR excludes the test classes

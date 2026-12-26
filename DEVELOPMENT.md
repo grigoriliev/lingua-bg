@@ -6,14 +6,14 @@ VERIFIED — [Core](lingua-bg-core/pom.xml) and [Audit](lingua-bg-audit/pom.xml)
 
 | Component | Production / test release | Compiler plugin | Javadoc / Site |
 | --- | --- | --- | --- |
-| Core | 11 / 17 | 3.13.0 | 3.5.0 / 3.12.1 |
-| Audit | 17 / 17 | 3.14.1 | 3.12.0 / 3.21.0 |
+| Core | 11 / 21 | 3.16.0 | 3.12.0 / 3.22.0 |
+| Audit | 21 / 21 | 3.16.0 | 3.12.0 / 3.22.0 |
 
-Set JAVA_HOME to a full JDK 17 and put its bin directory first on PATH. Check that java, javac and Maven all report Java 17. Both projects use UTF-8 and follow Simplicity's separate `maven.compiler.release` and `maven.compiler.testRelease` settings. Maven uses the selected JVM for tests. The release properties control compilation only.
+Set JAVA_HOME to a full JDK 21 and put its bin directory first on PATH. Check that java, javac and Maven all report Java 21. Both projects use UTF-8 and follow Simplicity's separate `maven.compiler.release` and `maven.compiler.testRelease` settings. Maven uses the selected JVM for tests. The release properties control compilation only.
 
-Core uses `--release 11` to enforce Java 11 language and platform API limits (class file major 55). Verify dependencies separately on Java 11. Audit now emits Java 17 classes (major 61), up from Java 16. Consumers loading Audit classes must use Java 17 or later, as already required by Jena 5.6.0. These builds were verified with Maven 3.9.9.
+Core uses `--release 11` to enforce Java 11 language and platform API limits (class file major 55). Verify dependencies separately on Java 11. Audit uses Jena 6.4.0 and requires Java 21 or later. Audit and both modules’ tests emit Java 21 classes (major 65). These builds were verified with Maven 3.9.9.
 
-Both module POMs pin the same Compiler, Enforcer, Javadoc and Site plugin versions. Update both POMs together. Audit keeps Jena 5.6.0 for Java 17 compatibility. [Jena 6 requires Java 21](https://jena.apache.org/download/index.html).
+Both module POMs pin the same Compiler, Enforcer, Javadoc and Site plugin versions. Update both POMs together. [Jena 6 requires Java 21](https://jena.apache.org/download/index.html).
 
 Resolve eu.ideya:simplicity:0.1.0-SNAPSHOT first. The example uses an existing sibling checkout (verified at 4aa248c). Core needs the protected resolver constructor introduced in Simplicity commit 4aa248c at build time and runtime. Refresh older snapshots even if their version matches. Maven needs repository access for uncached plugins and dependencies.
 
@@ -70,6 +70,16 @@ java -cp "lingua-bg-audit/target/lingua-bg-audit-0.1.0-SNAPSHOT.jar:$(cat "$cp_f
 
 Expect `Audit: rdf.labels`, a blank line, then an empty language key with count 1, bg with 2 and en with 1. An empty Turtle file produces the heading and blank line only. Repeat with -f freedict for status 3. An unknown audit alone can return 0 without reading input. Check actual metrics as well as status.
 
+For a modular Audit launch, keep only JARs from the generated classpath and resolve all modules so Jena can load runtime dependencies such as SLF4J.
+
+```sh
+jars=$(tr ':' '\n' < "$cp_file" | grep '\.jar$' | paste -sd:)
+java --add-modules ALL-MODULE-PATH \
+  --module-path "lingua-bg-audit/target/lingua-bg-audit-0.1.0-SNAPSHOT.jar:$jars" \
+  -m eu.ideya.lingua.bg.audit/eu.ideya.lingua.bg.audit.LinguaBGAudit \
+  -i lingua-bg-audit/target/sample.ttl -f ttl
+```
+
 For Core, save this example as lingua-bg-core/target/Check.java.
 
 ```java
@@ -97,7 +107,7 @@ class Check {
 }
 ```
 
-Set JAVA11_HOME to a Java 11 installation. Compile the consumer once on JDK 17 and run it against the packaged Core JAR and its own dependencies on both runtimes.
+Set JAVA11_HOME to a Java 11 installation. Compile the consumer once on JDK 21 and run it against the packaged Core JAR and its own dependencies on both runtimes.
 
 ```sh
 mvn -f lingua-bg-core/pom.xml dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt
@@ -112,11 +122,11 @@ done
 
 Core supplies its own bundle resolver to Simplicity. Both runs should load the root labels after switching to bg_BG without opening the resource package.
 
-Duplicate diagnostics are expected. Successful assertions produce no summary. These manual checks exercise packaged consumers separately from the Core JUnit Jupiter suite. Core runs the self-contained tests on JDK 17 during Maven test and fails if none are discovered. Audit still has an empty test phase.
+Duplicate diagnostics are expected. Successful assertions produce no summary. These manual checks exercise packaged consumers separately from the Core JUnit Jupiter suite. Core runs the self-contained tests on JDK 21 during Maven test and fails if none are discovered. Audit still has an empty test phase.
 
 ### Checking compiler settings
 
-Use `javap -verbose` on each module's target/classes/module-info.class and production classes to check major versions. In a disposable copy, confirm that calling `java.util.stream.Stream.of(1).toList()` in Core production code fails compilation, then remove that call. In each project add a temporary record with a main method under src/test/java in the module's exported package. Run `mvn clean package` there, check the record under target/test-classes for major 61, run it with `java -ea -cp target/test-classes` and its fully qualified name, and confirm `jar tf` excludes it from the production JAR.
+Use `javap -verbose` on each module's target/classes/module-info.class and production classes to check major versions. In a disposable copy, confirm that calling `java.util.stream.Stream.of(1).toList()` in Core production code fails compilation, then remove that call. In each project add a temporary record with a main method under src/test/java in the module's exported package. Run `mvn clean package` there, check the record under target/test-classes for major 65, run it with `java -ea -cp target/test-classes` and its fully qualified name, and confirm `jar tf` excludes it from the production JAR.
 
 ## Engineering and release boundaries
 
