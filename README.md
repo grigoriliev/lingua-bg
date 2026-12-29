@@ -1,7 +1,7 @@
 # Lingua-BG
 A Java library designed to represent and manage linguistic data for the Bulgarian language.
 
-Use [Core](lingua-bg-core/README.md) to encode Bulgarian morphology, group inflected forms under lemmas, search dictionaries and exchange linguistic data. Use [Audit](lingua-bg-audit/pom.xml) to count RDF labels by language in a local Turtle file. Use [Interchange](lingua-bg-interchange/README.md) to register your own streaming readers and writers. It ships with no built-in formats. Supply your own data. This repository ships neither a dictionary corpus nor a hosted service.
+Use [Core](lingua-bg-core/README.md) to encode Bulgarian morphology, group inflected forms under lemmas, search dictionaries and exchange linguistic data. Use [Audit](lingua-bg-audit/pom.xml) to count RDF labels by language in a local Turtle file. Use [Interchange](lingua-bg-interchange/README.md) to inspect local files, list nested ZIP and TAR payloads, decode GZip, BZip2 and XZ, and register your own streaming readers and writers. It ships with no built-in formats. Supply your own data. This repository ships neither a dictionary corpus nor a hosted service.
 
 Use JDK 21 for development and testing. Core supports Java 11 and later. Audit and Interchange require Java 21 or later.
 

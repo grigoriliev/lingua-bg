@@ -127,6 +127,10 @@ Core supplies its own bundle resolver to Simplicity. Both runs should load the r
 
 Duplicate diagnostics are expected. Successful assertions produce no summary. These manual checks exercise packaged consumers separately from the Core JUnit Jupiter suite. Core runs the self-contained tests on JDK 21 during Maven test and fails if none are discovered. Audit still has an empty test phase.
 
+### Interchange smoke checks
+
+Run the [Interchange launch examples](lingua-bg-interchange/README.md) with the full Maven runtime path, including Commons Compress, XZ, Commons IO, Codec and Lang alongside Commons CLI. Compare classpath and module-path help, empty `formats` output and the XZ inspection and listing. Compile the example client as a separate named module. The container tests generate synthetic files in temporary directories, including ZIP capacity cases above 64 MiB.
+
 ### Checking compiler settings
 
 Use `javap -verbose` on each module's target/classes/module-info.class and production classes to check major versions. In a disposable copy, confirm that calling `java.util.stream.Stream.of(1).toList()` in Core production code fails compilation, then remove that call. In each project add a temporary record with a main method under src/test/java in the module's exported package. Run `mvn clean package` there, check the record under target/test-classes for major 65, run it with `java -ea -cp target/test-classes` and its fully qualified name, and confirm `jar tf` excludes it from the production JAR.

@@ -16,7 +16,7 @@ VERIFIED — Read the [Core descriptor](lingua-bg-core/src/main/java/module-info
 | --- | --- | --- |
 | eu.ideya.lingua.bg.core | eu.ideya:simplicity:0.1.0-SNAPSHOT | Requires Simplicity. Exports dictionary, grammar, tag and I18n APIs. Does not export core.util. |
 | eu.ideya.lingua.bg.audit | Core 0.1.0-SNAPSHOT, Commons CLI 1.11.0, apache-jena 6.4.0 (POM) | Requires CLI, Jena ARQ/Core, Commons Compress/Lang3 and Simplicity. No requires on Core. Neither audit.rdf nor audit.internal is exported. |
-| eu.ideya.lingua.bg.interchange | Commons CLI 1.11.0 | Requires CLI. Exports typed exchange contracts, the registry and the CLI entry point. Command dispatch stays internal. |
+| eu.ideya.lingua.bg.interchange | Commons CLI 1.11.0, Commons Compress 1.28.0, XZ 1.12 | Requires all three. Exports record contracts, local resource access, the registry and the CLI entry point. |
 
 VERIFIED — Audit uses Simplicity's StreamUtils through the Maven dependency graph. Core supplies a transitive Maven dependency even though Audit imports no Core classes. Changing either POM can therefore break the other build. No DI container, reflective registration, service-provider declarations, explicit annotation processors, native bindings, database or server in project sources. Application diagnostics use console streams and stack traces. Third-party libraries can log separately.
 
@@ -44,6 +44,8 @@ VERIFIED — Consult BgDictionary and BTBUtils before interchanging data.
 ## Exchanging records
 
 VERIFIED — [Interchange](lingua-bg-interchange/README.md) runs on Java 21 independently of Core and Audit. Applications register readers and writers by exact format identifier and record class. Each registry snapshot lists the available directions in identifier order. The packaged CLI starts with an empty registry, so `formats` succeeds without printing any lines.
+
+`ResourceSource` opens a local file per operation. `inspect` follows compression through the first archive or payload. `list` uses the same depth-first traversal as Java visitors. The traversal owns its streams and lends a scoped view to each visitor. Limits and embedded ZIP capacity belong to one operation. TAR is sequential. Root ZIPs use the file channel, and embedded ZIPs use bounded memory for seekable metadata checks. Containers add no record registrations.
 
 Handlers borrow caller streams for one synchronous call. Readers deliver records to a callback and writers consume one pass over the source. Both preserve order and duplicates and stop at the first failure. The caller owns final flushing and closing. The API performs no normalization, UID encoding, ID allocation or lemma grouping.
 

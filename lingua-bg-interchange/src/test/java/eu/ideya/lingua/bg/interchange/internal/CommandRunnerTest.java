@@ -16,9 +16,14 @@ class CommandRunnerTest {
 	@Test
 	void helpExplainsEmptyInstallation() {
 		assertSuccess(ResourceRegistry.builder().build(), "--help", """
-			Usage: LinguaBGInterchange --help | formats
+			Usage: LinguaBGInterchange --help | formats | (inspect | list) --input PATH [options]
 			formats  List format identifiers and supported directions (read,write).
 			This release includes no built-in formats.
+			inspect  Show outer layers through the first archive or payload only.
+			list     List payloads in order. Repeat --member NAME for exact nested selection.
+			Options  --outer auto|plain|gzip|bzip2|xz|zip|tar
+			         --max-depth N (8, maximum 64) --max-entries N (100000)
+			         --max-bytes N (8589934592). Limits are positive and shared.
 			""");
 	}
 
