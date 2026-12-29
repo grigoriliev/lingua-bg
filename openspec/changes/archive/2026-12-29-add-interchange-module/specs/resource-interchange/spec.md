@@ -1,0 +1,67 @@
+# Resource interchange
+
+## Purpose
+
+Let Java applications exchange linguistic records incrementally and let command-line users discover the available readers and writers.
+
+## ADDED Requirements
+
+### Requirement: Public interchange boundary
+The module `eu.ideya.lingua.bg.interchange` SHALL export only its namesake package. Its public contracts SHALL allow a Java client to define a record type, supply a reader or writer and use a registry with no dependency on a dictionary or RDF model.
+
+#### Scenario: External format provider
+- **WHEN** a named module requiring only Interchange and the implicit Java base module supplies a reader and writer for its own record type
+- **THEN** it can register and use both through the exported API without access overrides
+
+### Requirement: Incremental record exchange
+Readers SHALL deliver typed records synchronously in encounter order to a callback. Writers SHALL consume an ordered sequence in a single pass. Both SHALL support incremental processing, preserve duplicates and leave caller-supplied streams open on success and failure.
+
+#### Scenario: Early delivery
+- **GIVEN** a synthetic reader with two independently available records
+- **WHEN** the input withholds the second record until the first callback returns
+- **THEN** the caller receives both records in order and can still use the input stream
+
+#### Scenario: Ordered writing
+- **GIVEN** a single-use sequence of synthetic records containing `и`, `ѝ`, `кни́га` and `кни́га`
+- **WHEN** a test writer encodes each value as UTF-8 and a matching test reader decodes the result
+- **THEN** all four values retain their original code points and order and the caller can still write to the output stream
+
+#### Scenario: Failure during processing
+- **WHEN** the input, callback or output raises an I/O failure during a transfer
+- **THEN** the operation propagates the failure to its caller, stops delivering or requesting subsequent records and leaves supplied streams open
+- **AND** already delivered records or written bytes may remain visible
+
+### Requirement: Format registry
+The registry SHALL resolve readers and writers independently by exact format identifier and record class. Identifiers SHALL match `[a-z][a-z0-9-]*`. Each identifier SHALL denote a single record class. The registry SHALL expose an immutable listing sorted by identifier with each direction indicated separately.
+
+#### Scenario: Complementary registrations
+- **WHEN** a client registers a writer for `zeta`, a reader for `alpha` and a matching writer for `alpha`
+- **THEN** the listing contains `alpha` with both directions followed by `zeta` with write support only
+- **AND** a typed lookup returns each registered handler for its direction
+
+#### Scenario: Missing capability
+- **WHEN** a lookup requests an unknown identifier, a different record class or an unsupported direction
+- **THEN** the lookup returns an empty result without invoking a handler
+
+#### Scenario: Conflicting registration
+- **WHEN** a client attempts to register an invalid identifier, a second handler for the same identifier and direction, or a different record class for an existing identifier
+- **THEN** registration fails with `IllegalArgumentException` and the existing registrations are unchanged
+
+### Requirement: Command-line discovery
+The `LinguaBGInterchange` entry point SHALL support `--help` and `formats`. Successful commands SHALL exit with status 0 and leave standard error empty. The packaged registry SHALL initially contain no formats.
+
+#### Scenario: Help
+- **WHEN** the user supplies only `--help`
+- **THEN** standard output describes usage and the formats command without advertising conversion or extraction
+
+#### Scenario: Empty installation
+- **WHEN** the user runs `formats` with the initial packaged registry
+- **THEN** standard output is empty
+
+#### Scenario: Listing registered capabilities
+- **WHEN** the command runs against a test registry with a writer for `zeta`, a reader for `beta` and both directions for `alpha`
+- **THEN** standard output contains three lines in order, `alpha read,write`, `beta read` and `zeta write`, each terminated by a newline
+
+#### Scenario: Invalid invocation
+- **WHEN** the user provides no arguments, an unknown option or command, or extra arguments
+- **THEN** the process exits with status 2, leaves standard output empty and prints a usage diagnostic without a stack trace to standard error

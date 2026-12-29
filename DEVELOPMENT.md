@@ -2,20 +2,23 @@
 
 ## Build from the repository root
 
-VERIFIED — [Core](lingua-bg-core/pom.xml) and [Audit](lingua-bg-audit/pom.xml) are separate Maven projects under eu.ideya.lingua.bg at 0.1.0-SNAPSHOT. The root POM aggregates both projects without parent inheritance. Each uses src/main/java including module-info.java. Only Core has src/main/resources. No tracked tests, generated sources, CI scripts or example datasets at c3c7330.
+VERIFIED — [Core](lingua-bg-core/pom.xml), [Audit](lingua-bg-audit/pom.xml) and [Interchange](lingua-bg-interchange/pom.xml) are separate Maven projects under eu.ideya.lingua.bg at 0.1.0-SNAPSHOT. The root POM aggregates all three projects without parent inheritance. Each uses src/main/java including module-info.java. Only Core has src/main/resources. No tracked tests, generated sources, CI scripts or example datasets at c3c7330.
 
 | Component | Production / test release | Compiler plugin | Javadoc / Site |
 | --- | --- | --- | --- |
 | Core | 11 / 21 | 3.16.0 | 3.12.0 / 3.22.0 |
 | Audit | 21 / 21 | 3.16.0 | 3.12.0 / 3.22.0 |
+| Interchange | 21 / 21 | 3.16.0 | 3.12.0 / 3.22.0 |
 
-Set JAVA_HOME to a full JDK 21 and put its bin directory first on PATH. Check that java, javac and Maven all report Java 21. Both projects use UTF-8 and follow Simplicity's separate `maven.compiler.release` and `maven.compiler.testRelease` settings. Maven uses the selected JVM for tests. The release properties control compilation only.
+Set JAVA_HOME to a full JDK 21 and put its bin directory first on PATH. Check that java, javac and Maven all report Java 21. All three projects use UTF-8 and follow Simplicity's separate `maven.compiler.release` and `maven.compiler.testRelease` settings. Maven uses the selected JVM for tests. The release properties control compilation only.
 
-Core uses `--release 11` to enforce Java 11 language and platform API limits (class file major 55). Verify dependencies separately on Java 11. Audit uses Jena 6.4.0 and requires Java 21 or later. Audit and both modules’ tests emit Java 21 classes (major 65). These builds were verified with Maven 3.9.9.
+Core uses `--release 11` to enforce Java 11 language and platform API limits (class file major 55). Verify dependencies separately on Java 11. Audit uses Jena 6.4.0 and requires Java 21 or later. Audit, Interchange and all tests emit Java 21 classes (major 65). These builds were verified with Maven 3.9.9.
 
-Both module POMs pin the same Compiler, Enforcer, Javadoc and Site plugin versions. Update both POMs together. [Jena 6 requires Java 21](https://jena.apache.org/download/index.html).
+All three module POMs pin the same Compiler, Enforcer, Javadoc and Site plugin versions. Update all three POMs together. [Jena 6 requires Java 21](https://jena.apache.org/download/index.html).
 
-Resolve eu.ideya:simplicity:0.1.0-SNAPSHOT first. The example uses an existing sibling checkout (verified at 4aa248c). Core needs the protected resolver constructor introduced in Simplicity commit 4aa248c at build time and runtime. Refresh older snapshots even if their version matches. Maven needs repository access for uncached plugins and dependencies.
+For Interchange alone, run `mvn -f lingua-bg-interchange/pom.xml clean verify` or `mvn -pl lingua-bg-interchange -am clean verify`. Both run self-contained JUnit tests and fail if none run. Neither needs Simplicity or installed Lingua-BG artifacts.
+
+For the full reactor, resolve eu.ideya:simplicity:0.1.0-SNAPSHOT first. The example uses an existing sibling checkout (verified at 4aa248c). Core needs the protected resolver constructor introduced in Simplicity commit 4aa248c at build time and runtime. Refresh older snapshots even if their version matches. Maven needs repository access for uncached plugins and dependencies.
 
 ```sh
 java -version
@@ -27,7 +30,7 @@ mvn clean verify
 
 The reactor uses the matching Core from this build without installing it. For Core alone run `mvn -pl lingua-bg-core clean verify`. For Audit with its reactor prerequisites run `mvn -pl lingua-bg-audit -am clean verify`.
 
-Run `mvn install` from the root before the smoke checks below. This installs the aggregator POM and both modules locally so the separate Audit classpath command sees the current Core. The root POM explicitly skips deployment. Module deployment profiles remain independent.
+Run `mvn install` from the root before the smoke checks below. This installs the aggregator POM and all three modules locally so the separate Audit classpath command sees the current Core. The root POM explicitly skips deployment. Module deployment profiles remain independent.
 
 For standalone builds after installing Simplicity, use the following sequence.
 
@@ -36,7 +39,7 @@ mvn -f lingua-bg-core/pom.xml clean install
 mvn -f lingua-bg-audit/pom.xml clean verify
 ```
 
-For standalone Audit builds, install Core again after changes so Audit sees the new JAR. Use `mvn -f lingua-bg-core/pom.xml test` or `mvn -f lingua-bg-audit/pom.xml test` for the individual test phase. Both full builds already run it. No test profiles, external test services, required application environment variables, coverage gate or configured static analysis. Enforcer 3.2.1 is declared without a bound rule execution. Mutable snapshots and lifecycle defaults limit reproducibility. Build output goes in each target/ and can appear as untracked files.
+For standalone Audit builds, install Core again after changes so Audit sees the new JAR. Use `mvn -f lingua-bg-core/pom.xml test` or `mvn -f lingua-bg-audit/pom.xml test` for the individual test phase. Both full builds already run it. No test profiles, external test services, required application environment variables, coverage gate or configured static analysis. Enforcer 3.7.0 is declared without a bound rule execution. Mutable snapshots and lifecycle defaults limit reproducibility. Build output goes in each target/ and can appear as untracked files.
 
 ## Core characterization tests
 
@@ -132,7 +135,7 @@ Use `javap -verbose` on each module's target/classes/module-info.class and produ
 
 Follow local package names, PascalCase types, lowerCamelCase methods and adjacent indentation (often tabs). Keep Javadoc on caller-visible preconditions and sentinel values. Review overload argument order, exceptions, console output and resource ownership against [architecture](ARCHITECTURE.md). Avoid broad formatting changes. Keep tests in the module’s src/test/java and fixtures in src/test/resources. Core needs no external dictionary or BGLangTools checkout.
 
-VERIFIED — Both POMs declare a site and a sonatype-repo profile with ossrh snapshot and release destinations. The commented deploy sequence includes source:jar and javadoc:jar. Javadoc references a missing src/main/java/overview.html and SCM URLs mention master despite main. UNKNOWN — publication availability, credentials, signing, release versioning and tagging policy. For release preparation verify both JARs, inspect source and Javadoc artifacts, and confirm the destination and procedure with maintainers before any deployment. No release or publication verified.
+VERIFIED — The Core and Audit POMs declare a site and a sonatype-repo profile with ossrh snapshot and release destinations. The commented deploy sequence includes source:jar and javadoc:jar. Javadoc references a missing src/main/java/overview.html and SCM URLs mention master despite main. UNKNOWN — publication availability, credentials, signing, release versioning and tagging policy. For release preparation verify all three JARs, inspect source and Javadoc artifacts, and confirm the destination and procedure with maintainers before any deployment. No release or publication verified.
 
 ## OpenSpec workflow
 

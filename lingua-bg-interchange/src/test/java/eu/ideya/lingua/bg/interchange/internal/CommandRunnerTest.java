@@ -1,0 +1,58 @@
+package eu.ideya.lingua.bg.interchange.internal;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
+
+import eu.ideya.lingua.bg.interchange.ResourceFormat;
+import eu.ideya.lingua.bg.interchange.ResourceReader;
+import eu.ideya.lingua.bg.interchange.ResourceRegistry;
+import eu.ideya.lingua.bg.interchange.ResourceWriter;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import org.junit.jupiter.api.Test;
+
+class CommandRunnerTest {
+	@Test
+	void helpExplainsEmptyInstallation() {
+		assertSuccess(ResourceRegistry.builder().build(), "--help", """
+			Usage: LinguaBGInterchange --help | formats
+			formats  List format identifiers and supported directions (read,write).
+			This release includes no built-in formats.
+			""");
+	}
+
+	@Test
+	void emptyRegistryPrintsNothing() {
+		assertSuccess(ResourceRegistry.builder().build(), "formats", "");
+	}
+
+	@Test
+	void listsEachCapabilityInIdentifierOrder() {
+		ResourceReader<String> reader = (input, sink) -> fail();
+		ResourceWriter<String> writer = (records, output) -> fail();
+		var alpha = new ResourceFormat<>("alpha", String.class);
+		var registry = ResourceRegistry.builder()
+			.registerWriter(new ResourceFormat<>("zeta", String.class), writer)
+			.registerReader(new ResourceFormat<>("beta", String.class), reader)
+			.registerReader(alpha, reader)
+			.registerWriter(alpha, writer)
+			.build();
+
+		assertSuccess(registry, "formats", "alpha read,write\nbeta read\nzeta write\n");
+	}
+
+	private void assertSuccess(ResourceRegistry registry, String arg, String expected) {
+		var out = new ByteArrayOutputStream();
+		var err = new ByteArrayOutputStream();
+		int status = CommandRunner.run(
+			new String[] {arg},
+			registry,
+			new PrintStream(out, true, UTF_8),
+			new PrintStream(err, true, UTF_8)
+		);
+		assertEquals(0, status);
+		assertEquals(expected.replace("\n", System.lineSeparator()), out.toString(UTF_8));
+		assertEquals("", err.toString(UTF_8));
+	}
+}

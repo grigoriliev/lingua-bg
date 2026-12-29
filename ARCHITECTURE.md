@@ -4,18 +4,19 @@ Baseline [c3c7330](https://github.com/grigoriliev/lingua-bg/commit/c3c7330). VER
 
 ## Maven reactor
 
-The [root POM](pom.xml) aggregates Core and Audit. Neither module inherits from it. Audit’s Maven dependency on Core determines build order when the coordinates match. Keep that version aligned when updating Core to avoid resolving a different snapshot. Simplicity stays outside the reactor. The root sets `maven.deploy.skip=true` locally, so the two JAR projects retain their own deployment settings.
+The [root POM](pom.xml) aggregates Core, Audit and Interchange. No module inherits from it. Audit’s Maven dependency on Core determines build order when the coordinates match. Keep that version aligned when updating Core to avoid resolving a different snapshot. Simplicity stays outside the reactor. The root sets `maven.deploy.skip=true` locally, so the three JAR projects retain their own deployment settings.
 
 ## Boundaries
 
 DOCUMENTED — The original README and POM descriptions identify a Bulgarian linguistic data library and a command-line auditor. INFERRED — Likely consumers are Java developers working with lexical data and curators inspecting RDF datasets.
 
-VERIFIED — Read the [Core descriptor](lingua-bg-core/src/main/java/module-info.java) and [Audit descriptor](lingua-bg-audit/src/main/java/module-info.java) alongside the POMs. Each named module exports just its namesake package. The distinction matters for clients on the module path. Classpath access can expose additional public types.
+VERIFIED — Read the [Core descriptor](lingua-bg-core/src/main/java/module-info.java), [Audit descriptor](lingua-bg-audit/src/main/java/module-info.java) and [Interchange descriptor](lingua-bg-interchange/src/main/java/module-info.java) alongside the POMs. Each named module exports just its namesake package. The distinction matters for clients on the module path. Classpath access can expose additional public types.
 
 | Component | Maven compile dependencies | Java module boundary |
 | --- | --- | --- |
 | eu.ideya.lingua.bg.core | eu.ideya:simplicity:0.1.0-SNAPSHOT | Requires Simplicity. Exports dictionary, grammar, tag and I18n APIs. Does not export core.util. |
 | eu.ideya.lingua.bg.audit | Core 0.1.0-SNAPSHOT, Commons CLI 1.11.0, apache-jena 6.4.0 (POM) | Requires CLI, Jena ARQ/Core, Commons Compress/Lang3 and Simplicity. No requires on Core. Neither audit.rdf nor audit.internal is exported. |
+| eu.ideya.lingua.bg.interchange | Commons CLI 1.11.0 | Requires CLI. Exports typed exchange contracts, the registry and the CLI entry point. Command dispatch stays internal. |
 
 VERIFIED — Audit uses Simplicity's StreamUtils through the Maven dependency graph. Core supplies a transitive Maven dependency even though Audit imports no Core classes. Changing either POM can therefore break the other build. No DI container, reflective registration, service-provider declarations, explicit annotation processors, native bindings, database or server in project sources. Application diagnostics use console streams and stack traces. Third-party libraries can log separately.
 
@@ -39,6 +40,12 @@ VERIFIED — Consult BgDictionary and BTBUtils before interchanging data.
 | exportLemmasToFile / importLemmasFromFile | Separate lemma-only text routines. Do not feed this directly to the full dictionary reader. |
 | BTBUtils.loadGrammarTypeResource | UTF-8 type header, tab-separated word and tag rows, blank-separated lexemes. A type can carry forward. Checks lexical class, replaces synthetic type and closes the reader. Catches and prints parsing exceptions. |
 | writeToFile / readFromFile | Java object streams write and replace spelling, UID and ID maps in that order. Use only trusted inputs. Deserializing each WordEntry advances the shared counter to at least its ID. Even a partial read can leave gaps. Allocation remains sequential and assumes the next ID fits in an int. |
+
+## Exchanging records
+
+VERIFIED — [Interchange](lingua-bg-interchange/README.md) runs on Java 21 independently of Core and Audit. Applications register readers and writers by exact format identifier and record class. Each registry snapshot lists the available directions in identifier order. The packaged CLI starts with an empty registry, so `formats` succeeds without printing any lines.
+
+Handlers borrow caller streams for one synchronous call. Readers deliver records to a callback and writers consume one pass over the source. Both preserve order and duplicates and stop at the first failure. The caller owns final flushing and closing. The API performs no normalization, UID encoding, ID allocation or lemma grouping.
 
 ## Following an audit
 
