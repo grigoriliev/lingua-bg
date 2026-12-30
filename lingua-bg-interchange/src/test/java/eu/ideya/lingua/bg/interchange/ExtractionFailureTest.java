@@ -122,7 +122,7 @@ class ExtractionFailureTest extends ExtractionFixture {
 					throw cleanup;
 				}
 			};
-			var run = new ExtractionRun<>(request, reader, (v, out) -> out.accept(v), writer);
+			var run = new ExtractionRun<>(request, reader, () -> (v, out) -> out.accept(v), writer);
 			var thrown = assertThrows(IOException.class, () ->
 				run.execute(data, report, UUID.randomUUID(), Clock.systemUTC())
 			);
@@ -217,5 +217,22 @@ class ExtractionFailureTest extends ExtractionFixture {
 			assertFalse(report.text().contains("privateSelector"));
 			assertFalse(events().toString().contains("privateSelector"));
 		}
+	}
+
+	@Test
+	void publicTransformKeepsStateAcrossVisits() throws IOException {
+		var item = new Item("same", "x".getBytes(UTF_8));
+		var request = records(file(ArchiveTest.tar(item, item)), TEXT, TEXT);
+		int[] count = {0};
+		assertSame(problem, assertThrows(IOException.class, () ->
+			Extraction.run(request, (v, out) -> {
+				if(++count[0] == 2) throw problem;
+				out.accept(v);
+			}, data, report)
+		));
+		assertEquals("x\n", data.text());
+		var position = failure("TRANSFORM", "IO").getAsJsonObject("position");
+		assertEquals(2, position.get("payload").getAsInt());
+		assertEquals(1, position.get("input").getAsInt());
 	}
 }

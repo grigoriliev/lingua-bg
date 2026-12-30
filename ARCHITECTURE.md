@@ -55,6 +55,10 @@ An optional `StreamingResourceWriter` shares the ordinary writer slot and descri
 
 [Extraction.run](lingua-bg-interchange/README.md#extraction-provenance) optionally fingerprints a stable regular file in a separate sequential pass before traversal. One producer spans all selected payloads. A second JSON Lines session records settings, totals and byte identities. Explicit RECORDS mode adds anonymous layer positions and contiguous acceptance ranges per input. The data digest becomes final only after pipeline cleanup. Callers must check both destinations after closing them. Existing direct calls incur no extra pass.
 
+[Resource profiles](lingua-bg-interchange/README.md#resource-profiles) are immutable, validated projections shared safely across runs. The loader borrows its input. ResourceProfiles dispatches a typed built-in reader through the same extraction pipeline to the default JSON Lines writer. Each visit gets fresh header resolution and a normal end check before its payload position clears. Public transforms keep their original lifetime. Both destinations remain caller-owned.
+
+Profile id and version declare the transform. Its SHA-256 covers compact UTF-8 JSON with schemaVersion, effective header and ordered fields (target then selector), without LF. Version 1 configuration separately includes traversal and codec settings. Resource id, release, source and rights references and caller software revision remain outside both digests. The CLI owns its files, retains the separate report and publishes closed data by exclusive hard link.
+
 Handlers borrow caller streams for one synchronous operation. Readers deliver records to a callback and writers consume one pass over the source. Both preserve order and duplicates and stop at the first failure. The caller owns final flushing and closing. The API performs no normalization, UID encoding, ID allocation or lemma grouping.
 
 ## Following an audit

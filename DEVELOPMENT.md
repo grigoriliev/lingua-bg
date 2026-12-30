@@ -168,6 +168,22 @@ dir=lingua-bg-interchange/target
 java -Xmx16m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.lingua.bg.interchange.ExtractionHeapCheck
 ```
 
+### Resource profile checks
+
+Run the [Java example](lingua-bg-interchange/DEVELOPER_GUIDE.md#run-a-resource-profile)
+and [extract command](lingua-bg-interchange/README.md#extract-command) with
+fresh destinations. Compare exact data, configuration digest and totals on
+both launch paths. Expect separate run IDs. Repeat with `--records` to check
+header filtering. Help and usage include `extract`. The format list is unchanged.
+
+With the test classes and runtime path from the extraction check, run this
+probe from the root. Expect `40000` and `LIMIT`. It verifies a streaming digest
+over more than 39 MiB and rejection of an oversized repeated selection.
+
+```sh
+java -Xmx32m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.lingua.bg.interchange.ProfileHeapCheck
+```
+
 ### Checking compiler settings
 
 Use `javap -verbose` on each module's target/classes/module-info.class and production classes to check major versions. In a disposable copy, confirm that calling `java.util.stream.Stream.of(1).toList()` in Core production code fails compilation, then remove that call. In each project add a temporary record with a main method under src/test/java in the module's exported package. Run `mvn clean package` there, check the record under target/test-classes for major 65, run it with `java -ea -cp target/test-classes` and its fully qualified name, and confirm `jar tf` excludes it from the production JAR.

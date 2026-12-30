@@ -64,11 +64,12 @@ The Java API SHALL expose typed keys and a combined immutable registry for `text
 - **THEN** the empty registry remains empty and neither custom registry changes the built-ins
 
 ### Requirement: Command-line discovery
-The `LinguaBGInterchange` entry point SHALL support `--help`, `formats`, `inspect` and `list`. Successful commands SHALL exit with status 0 and leave standard error empty. The packaged CLI SHALL use the same built-in record registry as Java clients.
+The `LinguaBGInterchange` entry point SHALL support `--help`, `formats`, `inspect`, `list` and `extract`. Successful commands SHALL exit with status 0 and leave standard error empty. The packaged CLI SHALL use the same built-in record registry as Java clients.
 
 #### Scenario: Help
 - **WHEN** the user supplies only `--help`
-- **THEN** standard output describes usage, record format discovery, container inspection, listing, member selection and limits without advertising conversion or extraction
+- **THEN** standard output describes usage, record format discovery, container inspection, listing, member selection, limits and profile-driven extraction without advertising general conversion
+- **AND** help shows `extract --profile PROFILE --input INPUT --output DATA --report REPORT [--records]`
 - **AND** help names the five packaged formats
 
 #### Scenario: Empty installation

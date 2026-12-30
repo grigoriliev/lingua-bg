@@ -1,0 +1,130 @@
+package eu.ideya.lingua.bg.interchange;
+
+import static eu.ideya.lingua.bg.interchange.ProfileProjectionTest.member;
+import static eu.ideya.lingua.bg.interchange.ResourceProfileTest.example;
+import static eu.ideya.lingua.bg.interchange.ResourceProfileTest.load;
+import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import eu.ideya.lingua.bg.interchange.ExtractionRequest.Mode;
+import eu.ideya.lingua.bg.interchange.internal.CommandRunner;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class ProfileCommandTest extends ExtractionFixture {
+	private Path input, profile, output, events;
+
+	@BeforeEach
+	void files() throws IOException {
+		input = file(ArchiveTest.zip(member("pos\tword\nN\tезик\n"))).path();
+		profile = Files.writeString(dir.resolve("privateProfile"), example());
+		output = dir.resolve("privateData");
+		events = dir.resolve("privateReport");
+	}
+
+	private String command() {
+		return "extract --report " + events + " --input " + input + " --profile " + profile
+			+ " --output " + output;
+	}
+
+	private void invoke(int expected, String command) throws IOException {
+		var out = new ByteArrayOutputStream();
+		var err = new ByteArrayOutputStream();
+		int status = CommandRunner.run(
+			command.split(" "),
+			BuiltInFormats.registry(),
+			new PrintStream(out),
+			new PrintStream(err)
+		);
+		assertEquals(expected, status);
+		assertEquals(0, out.size());
+		assertEquals(expected == 0, err.size() == 0);
+		assertTrue(err.size() < 200);
+		assertFalse(err.toString(UTF_8).contains("private"));
+		try(var files = Files.list(dir)) {
+			assertFalse(files.anyMatch(p -> p.getFileName().toString().startsWith(".extract-")));
+		}
+	}
+
+	@Test
+	void grammarAndProfileBeforeInput() throws IOException {
+		var command = command();
+		for(String invalid : List.of(
+			"extract", command + " extra", command + " --records --records",
+			command + " --report x", command + " --invalid", command + " --input x",
+			command.replace("--input", "--in"), command.replace("--input " + input, ""),
+			command.replace(input.toString() + " ", ""), command.replace(" " + output, "")
+		)) invoke(2, invalid);
+		Files.writeString(profile, "{\"private\":true}");
+		Files.delete(input);
+		invoke(2, command);
+		assertTrue(Files.notExists(output));
+		assertTrue(Files.notExists(events));
+	}
+
+	@Test
+	void aliasesAndOccupiedDestinations() throws IOException {
+		var link = Files.createSymbolicLink(dir.resolve("link"), dir);
+		var alias = Files.createLink(dir.resolve("alias"), input);
+		var symbolic = Files.createSymbolicLink(dir.resolve("symbolic"), profile);
+		var linked = link.resolve("privateReport");
+		for(Path path : List.of(input, profile, alias, symbolic, events, linked)) {
+			invoke(2, command().replace(output.toString(), path.toString()));
+		}
+		invoke(2, command().replace(input.toString(), profile.toString()));
+		assertTrue(Files.notExists(events));
+		Files.createSymbolicLink(output, dir.resolve("missing"));
+		invoke(1, command());
+		assertTrue(Files.isSymbolicLink(output));
+		Files.delete(output);
+		Files.writeString(events, "keep");
+		invoke(1, command());
+		assertTrue(Files.notExists(output));
+		assertEquals("keep", Files.readString(events));
+		Files.writeString(output, "old");
+		invoke(1, command());
+		assertEquals("old", Files.readString(output));
+	}
+
+	@Test
+	void lateFailure() throws IOException {
+		Files.write(input, ArchiveTest.zip(member("word\tpos\nprivate\tN\nprivate")));
+		invoke(1, command());
+		assertTrue(Files.notExists(output));
+		var trace = Files.readString(events);
+		assertFalse(trace.contains("private"));
+		var terminal = ReportCheck.parse(trace).getLast();
+		assertEquals("failure", terminal.get("event").getAsString());
+		assertEquals(1, terminal.getAsJsonObject("totals").get("accepted").getAsInt());
+	}
+
+	@Test
+	void sameResultsAsJava() throws IOException {
+		for(var mode : Mode.values()) {
+			data.reset();
+			report.reset();
+			output = dir.resolve(mode + ".data");
+			events = dir.resolve(mode + ".report");
+			var source = new ResourceSource(input);
+			var result = ResourceProfiles.run(load(example()), source, data, report, mode, null);
+			invoke(0, command() + (mode == Mode.RECORDS ? " --records" : ""));
+			assertArrayEquals(data.toByteArray(), Files.readAllBytes(output));
+			var cli = ReportCheck.parse(Files.readString(events));
+			assertEquals(events().size(), cli.size());
+			var start = cli.getFirst();
+			assertNotEquals(result.runId().toString(), start.get("runId").getAsString());
+			assertEquals(result.configSha256(), start.get("configSha256").getAsString());
+			assertEquals(events().getLast().get("totals"), cli.getLast().get("totals"));
+		}
+	}
+}

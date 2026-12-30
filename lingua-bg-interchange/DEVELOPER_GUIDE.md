@@ -209,3 +209,52 @@ In `target/report.jsonl`, the two record events have
 times vary. Check the [version 1 rules](README.md#extraction-provenance)
 and both file closes before using the results. Omit the trace detail by
 using the four-argument request constructor with format keys.
+
+## Run a resource profile
+
+Save the [example profile](README.md#resource-profiles) as `target/words.json`
+and the following as `target/Project.java`. Use the same `cp` from the module
+directory. This small example keeps the summary report in memory and lends
+standard output to the runner. For production, supply independent file streams
+and check both closes. See [mapping rules](README.md#mapping-and-headers)
+and [CLI options](README.md#extract-command) for limits and file handling.
+
+```java
+import eu.ideya.lingua.bg.interchange.ResourceProfile;
+import eu.ideya.lingua.bg.interchange.ResourceProfiles;
+import eu.ideya.lingua.bg.interchange.ResourceSource;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public class Project {
+	public static void main(String[] args) throws IOException {
+		ResourceProfile profile;
+		try(var input = Files.newInputStream(Path.of("target/words.json"))) {
+			profile = ResourceProfile.load(input);
+		}
+		var source = new ResourceSource(Path.of("target/words.zip"));
+		var report = new ByteArrayOutputStream();
+		var run = ResourceProfiles.run(profile, source, System.out, report);
+		System.out.flush();
+		System.err.printf("%d %d %d %d %d%n", run.payloads(), run.decoded(),
+			run.completed(), run.filtered(), run.accepted());
+	}
+}
+```
+
+```sh
+mkdir -p target/data
+printf 'pos\tword\nN\tезик\n' > target/data/words.tsv
+jar --create --no-manifest --file target/words.zip -C target data/words.tsv
+javac -cp "$cp" -d target target/Project.java
+java -cp "target:$cp" Project
+```
+
+Standard output contains `{"form":"език","tag":"N"}` and LF. Standard error
+shows `1 2 2 1 1` for payloads, decoded, completed, filtered and accepted.
+The header counts as one filter. Reuse the loaded profile across independent
+runs. Only callers choosing `ExtractionRequest.Mode.RECORDS` in the six-argument
+overload receive individual positions. Its last argument is an optional
+software revision (use `null` if unknown).

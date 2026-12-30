@@ -28,7 +28,7 @@ final class ExtractionReport implements AutoCloseable {
 		records = mode == ExtractionRequest.Mode.RECORDS;
 	}
 
-	private static final class Fields {
+	static final class Fields {
 		private final LinkedHashMap<String, JsonValue> values = new LinkedHashMap<>();
 
 		Fields add(String key, Object value) {
@@ -49,7 +49,7 @@ final class ExtractionReport implements AutoCloseable {
 		}
 	}
 
-	private static String hash(JsonValue value) throws IOException {
+	static String hash(JsonValue value) throws IOException {
 		var bytes = new ExtractionBytes(OutputStream.nullOutputStream());
 		var options = new JsonFormatOptions(
 			JsonFormatOptions.Mode.DOCUMENT, Integer.MAX_VALUE, 128

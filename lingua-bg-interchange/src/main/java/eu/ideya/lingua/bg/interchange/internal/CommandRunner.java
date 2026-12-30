@@ -12,7 +12,8 @@ import org.tukaani.xz.MemoryLimitException;
 
 public final class CommandRunner {
 	private static final String USAGE = "Usage: LinguaBGInterchange --help | formats"
-		+ " | (inspect | list) --input PATH [options]";
+		+ " | (inspect | list) --input PATH [options]" + System.lineSeparator()
+		+ "       " + ExtractCommand.SYNTAX;
 
 	private CommandRunner() {}
 
@@ -29,6 +30,7 @@ public final class CommandRunner {
 		}
 		if(args.length == 1 && args[0].startsWith("--") && isHelp(args)) {
 			out.println(USAGE);
+			out.println("extract  Project a local resource to JSON Lines with a separate report.");
 			out.println("formats  List format identifiers and supported directions (read,write).");
 			out.println(
 				"Packaged Java readers and writers support csv, json, jsonl, text and tsv."
@@ -41,6 +43,9 @@ public final class CommandRunner {
 			out.println("         --max-depth N (8, maximum 64) --max-entries N (100000)");
 			out.println("         --max-bytes N (8589934592). Limits are positive and shared.");
 			return 0;
+		}
+		if(args.length > 0 && args[0].equals("extract")) {
+			return new ExtractCommand().run(args, err);
 		}
 		ContainerCommand command;
 		try {

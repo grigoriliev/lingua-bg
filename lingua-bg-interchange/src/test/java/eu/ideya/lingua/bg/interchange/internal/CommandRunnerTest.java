@@ -18,6 +18,8 @@ class CommandRunnerTest {
 	void helpDescribesPackagedFormats() {
 		assertSuccess(ResourceRegistry.builder().build(), "--help", """
 			Usage: LinguaBGInterchange --help | formats | (inspect | list) --input PATH [options]
+			       extract --profile PROFILE --input INPUT --output DATA --report REPORT [--records]
+			extract  Project a local resource to JSON Lines with a separate report.
 			formats  List format identifiers and supported directions (read,write).
 			Packaged Java readers and writers support csv, json, jsonl, text and tsv.
 			inspect  Show outer layers through the first archive or payload only.

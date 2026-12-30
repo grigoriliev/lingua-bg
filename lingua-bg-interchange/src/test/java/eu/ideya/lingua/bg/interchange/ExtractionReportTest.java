@@ -46,7 +46,7 @@ class ExtractionReportTest extends ExtractionFixture {
 				source, ContainerOptions.DEFAULT, codec, codec, COPY, mode
 			);
 			var run = new ExtractionRun<>(
-				request, registry.reader(TEXT).orElseThrow(), (v, out) -> out.accept(v),
+				request, registry.reader(TEXT).orElseThrow(), () -> (v, out) -> out.accept(v),
 				registry.streamingWriter(TEXT).orElseThrow()
 			);
 			var result = run.execute(data, report, id, Clock.fixed(time, ZoneOffset.UTC));

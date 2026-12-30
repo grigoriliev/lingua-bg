@@ -302,9 +302,9 @@ text read,write
 tsv read,write
 ```
 
-The handlers are available through Java. The CLI provides discovery,
-inspection and inventory only. Invalid usage
-exits with status 2 and prints usage only to standard error.
+The CLI supports discovery, inspection, inventory and [profile extraction](#extract-command).
+Invalid usage exits with status 2 and a diagnostic on standard error. Scripts
+comparing help or usage verbatim must account for the new command.
 
 ## Local containers
 
@@ -548,3 +548,114 @@ detail. Declarations do not verify code or grant rights. Reports omit paths,
 names, values and exception text, but hashes can identify known inputs,
 labels can disclose information and RECORDS reveals order and membership.
 Restrict report access and enable RECORDS only when allowed.
+
+## Resource profiles
+
+Save this example as `words.json`. It selects a TSV member from `words.zip`.
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "demo-bg",
+  "version": "1",
+  "resource": {"id": "demo", "release": "v1"},
+  "container": {"members": ["data/words.tsv"]},
+  "input": {"format": "tsv", "header": true},
+  "fields": [
+    {"target": "form", "column": "word"},
+    {"target": "tag", "column": "pos"}
+  ]
+}
+```
+
+`ResourceProfile.load` borrows one strict UTF-8 JSON document without BOM.
+The maximum is 1 MiB including whitespace and 32 container levels. Keys are
+case-sensitive. Duplicate decoded keys, unknown properties, nulls and misplaced
+options fail validation. Only `container` may be omitted at the root.
+`schemaVersion` must be integer 1. Profile `id` and `version`, `resource.id`
+and optional resource `release`, `sourceRef` and `rightsRef` are report labels
+matching `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`. Use opaque public references.
+Callers supply paths, software revision and trace permissions separately.
+
+All limits are positive decimal integer tokens up to the defaults below.
+No exponents or fractions are allowed for integers.
+
+| Section | Required | Optional settings and defaults |
+| --- | --- | --- |
+| `container` | none | `outer` defaults to `AUTO` or use `PLAIN`, `GZIP`, `BZIP2`, `XZ`, `ZIP`, `TAR`. `members` is an array of nonempty exact names outermost first, default `[]` for all. `maxDepth` 8, `maxEntries` 100000, `maxBytes` 8589934592 include skipped entries under [container rules](#local-containers). |
+| `input` | `format` | All five formats accept `maxRecordBytes` 8388608. |
+| `text`, `csv`, `tsv` | | `stripInitialBom` false |
+| `csv`, `tsv` | | `header` false, `maxFields` 65536 |
+| `json`, `jsonl` | | `maxDepth` 128. Only `json` accepts `mode`, either `DOCUMENT` (default) or `ARRAY_ELEMENTS`. |
+
+`fields` is a nonempty array. Each object needs a unique nonblank string
+`target` and exactly one selector. Use `"line":true` for text, `index` from 1
+through the effective `maxFields` for positional rows, or a nonempty `column`
+name when `header` is true. JSON and JSON Lines require `path`, an array of
+literal object keys and zero-based integer array indices through 2147483647.
+
+### Mapping and headers
+
+Each selected payload starts a new reader. With headers, the first logical
+row must contain unique nonempty names, including unused columns. Names match
+exactly. Resolve columns afresh even for repeated member names. A header alone
+is valid and counts as a filtered input. An empty payload fails when a header
+is required. Ignore extra cells. Missing selected cells fail before emission.
+
+`path: []` selects the whole JSON record. For example, `["forms",0,"0"]`
+selects key `0` on the first element of `forms`. Missing keys, incompatible
+types and out-of-range indices fail. Explicit nulls and number spellings survive.
+See [JSON framing](#json-and-json-lines) for document and element boundaries.
+
+Selections may repeat under different targets. Each data record yields one
+compact UTF-8 object in field order followed by LF. Text and row values stay
+strings without trimming or normalization. The default JSON Lines writer
+limits (8 MiB and 128 levels) include the enclosing object. With member contents
+`pos\tword\nN\tезик\n` (tab and LF escapes), expect exactly one line.
+
+```json
+{"form":"език","tag":"N"}
+```
+
+### Extract command
+
+`extract --profile PROFILE --input INPUT --output DATA --report REPORT [--records]`
+accepts each option once in any order. With the [profile above](#resource-profiles)
+saved as `words.json`, use a fresh working directory and an absolute runtime
+`path` from the build example.
+
+```sh
+mkdir data
+printf 'pos\tword\nN\tезик\n' > data/words.tsv
+jar --create --no-manifest --file words.zip data/words.tsv
+java -cp "$path" eu.ideya.lingua.bg.interchange.LinguaBGInterchange \
+  extract --profile words.json --input words.zip --output words.jsonl --report run.jsonl
+```
+
+Use stable, distinct local regular files for profile and input. Both destinations
+must be fresh, distinct names in existing, trusted directories. The command
+creates a private staging file beside the requested data and opens the report
+exclusively. After both close successfully it publishes data by hard link
+without replacement. Filesystems without this support fail closed.
+
+- Exit 0 is quiet. Expect both files, the single data line above and a
+  [version 1 report](#version-1-report) with one payload, two decoded and
+  completed inputs, one filtered and one accepted.
+- Exit 2 indicates invalid arguments, aliases or profile content. No results
+  are created. Exit 1 indicates an operational failure such as inaccessible
+  input, occupied destinations, failed extraction, closure or publication.
+  Diagnostics omit input details.
+- Require exit 0 and both files. The pair is not atomic. A retained report
+  can describe a successful run followed by a storage failure. On interruption,
+  inspect the report and any `.extract-*.tmp` files privately, remove only
+  staging files known to belong to the stopped run and retry with fresh names.
+
+Summary reports omit selectors, targets and records. Restrict access even to
+summaries because labels and fingerprints can identify sources. Only pass
+`--records` when retention of positions and output ranges is permitted.
+Keep the reviewed profile for replay. Its id and version declare the transform.
+`transformSettingsSha256` hashes compact built-in UTF-8 JSON without LF, in
+key order `schemaVersion`, effective `header` (default false), `fields`.
+Each ordered field encodes `target` then its selector. Traversal and codecs
+enter the separate configuration digest. Resource labels and software revision
+are independent of both digests. The CLI leaves software revision null.

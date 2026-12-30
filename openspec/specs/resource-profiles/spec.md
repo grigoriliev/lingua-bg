@@ -1,0 +1,123 @@
+# resource-profiles Specification
+
+## Purpose
+
+Resource profiles let curators specify repeatable field selection for local linguistic resources and produce ordered JSON Lines records without writing a custom transform.
+
+## Requirements
+
+### Requirement: Closed versioned profile
+
+The Java loader SHALL accept one strict UTF-8 JSON object without BOM, at most 1 MiB including whitespace and 32 container levels deep. Version 1 requires integer `schemaVersion` 1, label strings `id` and `version`, `resource` with required `id` and optional `release`, `sourceRef`, `rightsRef`, an `input` object and a nonempty ordered `fields` array. Only `container` is optional at the root. All declaration labels SHALL follow the extraction label syntax.
+
+#### Scenario: Load a reusable mapping
+- **WHEN** a caller loads `{"schemaVersion":1,"id":"lines","version":"1","resource":{"id":"demo"},"input":{"format":"text"},"fields":[{"target":"form","line":true}]}`
+- **THEN** the result is an immutable profile usable across independent runs with different source and destination arguments
+- **AND** the caller retains ownership of the profile stream
+
+#### Scenario: Reject ambiguous or unsupported configuration
+- **WHEN** the document has invalid encoding, excessive size or depth, trailing content, duplicate decoded keys, an unknown property at any level, a missing required field, explicit null, an invalid type, an invalid label or an unsupported version
+- **THEN** loading fails before opening the resource or writing data or provenance
+- **AND** the diagnostic identifies a bounded error category without echoing supplied content
+
+#### Scenario: No execution privileges in profile data
+- **WHEN** a profile attempts to supply a source path, URL to fetch, destination, report mode, script, import or plugin
+- **THEN** loading fails and no referenced resource is accessed
+
+### Requirement: Explicit traversal and reader settings
+
+The profile SHALL require exactly one case-sensitive input format from `text`, `csv`, `tsv`, `json`, `jsonl`. It SHALL inherit built-in defaults, permit only applicable reader options and allow only positive integer limits up to the corresponding default. Optional `container` accepts `outer`, `members`, `maxDepth`, `maxEntries` and `maxBytes` under existing traversal semantics. The writer SHALL always use the default JSON Lines options.
+
+#### Scenario: Nested selection
+- **WHEN** `members` is `["data.tar","lex.tsv"]` and the input contains duplicate matches
+- **THEN** every exact match is processed in traversal order with no deduplication
+- **AND** skipped entries still count against traversal limits and a nonempty selector with no match fails
+
+#### Scenario: Applicable options
+- **WHEN** a profile specifies `maxRecordBytes` for any reader, `stripInitialBom` for text or delimited input, `maxFields` or `header` for CSV or TSV, `maxDepth` for JSON or JSON Lines, or `mode` for JSON
+- **THEN** those options govern every selected payload
+- **AND** misplaced options, unknown modes, zero, fractional or excessive limits fail at load time
+
+### Requirement: Ordered field projection
+
+Each field SHALL specify a unique nonblank string `target` and exactly one selector appropriate to the input. Each data record SHALL yield one LF-terminated JSON object in field order using the built-in JSON Lines writer. Values SHALL retain their decoded content without trimming, normalization, type inference or deduplication. An unresolved selector SHALL fail the run before emission of that record.
+
+#### Scenario: Literal lines
+- **WHEN** a text profile selects `line: true` for target `form` and reads a line containing ` ѝ ` followed by an empty line
+- **THEN** the output contains `{"form":" ѝ "}` followed by `{"form":""}` on separate lines
+
+#### Scenario: Positional columns
+- **WHEN** a CSV or TSV profile omits `header` or sets it to false and selects one-based `index` 2 then 1 from the CSV record `001,""`
+- **THEN** the first record produces an object with the empty string followed by the string `001`
+- **AND** unused columns are ignored and a row missing a requested column fails
+
+#### Scenario: Invalid fields
+- **WHEN** a target repeats, a selector is missing or combined, `line` is false, a positional index is zero, a named column is used without a header, or a selector belongs to another format
+- **THEN** the loader rejects the entire profile
+
+### Requirement: Independent delimited headers
+
+For CSV or TSV with `header: true`, the first logical row of each selected payload SHALL supply unique nonempty column names. Each field SHALL select a nonempty string `column` by exact decoded name. The runner SHALL validate every selection against that header and omit the header from data output.
+
+#### Scenario: Reordered columns in duplicate archive members
+- **WHEN** two selected members with the same name have respective headers `word,pos` and `pos,word`
+- **THEN** selecting `word` reads column one in the first member and column two in the second
+- **AND** each member contributes only its data rows in order
+
+#### Scenario: Header-only and empty payloads
+- **WHEN** a selected payload consists solely of a valid header satisfying all selectors
+- **THEN** it succeeds with zero output
+- **AND** a payload with no header row, duplicate or empty names, or a missing selected name fails even if there are no data rows
+
+### Requirement: Typed JSON selections
+
+JSON and JSON Lines fields SHALL use `path`, an ordered array of exact string object keys and zero-based nonnegative integer array indices. An empty path selects the entire value. Selected values SHALL preserve JSON types, object order and number spelling. Missing keys, out-of-range indices and incompatible traversal SHALL fail.
+
+#### Scenario: Default JSON document
+- **WHEN** input `[{"n":1.00},null]` is read as `json` with no mode and projected using `{"target":"items","path":[]}`
+- **THEN** exactly one output record contains `{"items":[{"n":1.00},null]}`
+
+#### Scenario: Stream array elements explicitly
+- **WHEN** `json` uses `mode: "ARRAY_ELEMENTS"`
+- **THEN** paths apply independently to direct array elements, an empty array produces no records and a non-array root fails
+
+#### Scenario: Preserve explicit null
+- **WHEN** a JSON Lines profile selects `["forms",0,"0"]` from `{"forms":[{"0":null}]}`
+- **THEN** the output field has JSON null
+- **AND** a following line containing `{"forms":[]}` fails without substituting null or skipping the record
+
+### Requirement: Streaming Java execution
+
+The Java API SHALL run a validated profile on one local source with distinct borrowed data and report streams and return the extraction summary on success. It SHALL preserve extraction ownership, bounds and first-failure behavior, use fresh per-run state and retain no collection proportional to the number of records. Report mode SHALL default to summary with explicit caller opt-in for records.
+
+#### Scenario: Independent concurrent runs
+- **WHEN** two callers reuse a profile concurrently with different inputs, header orders and destinations
+- **THEN** mappings, counts, run identities and output are independent
+- **AND** neither destination is flushed or closed by the runner
+
+#### Scenario: Late error
+- **WHEN** mapping, reading, traversal, writing or reporting fails after earlier successful records
+- **THEN** processing stops and the failure reaches the caller under the extraction failure rules
+- **AND** any already written data is partial and unusable as a successful result
+
+### Requirement: Local extraction command
+
+The packaged CLI SHALL accept `extract --profile PROFILE --input INPUT --output DATA --report REPORT [--records]` with each option at most once in any order. It SHALL use the same profile loader and runner as Java, require local files and fresh distinct destinations, and publish data only after successful extraction and closure of both streams. It SHALL never overwrite an existing destination.
+
+#### Scenario: Successful extraction
+- **WHEN** a valid command extracts a resource
+- **THEN** the process exits 0 with empty standard output and error, a JSON Lines data file and a separate summary report
+- **AND** supplying `--records` enables record detail without changing the data
+
+#### Scenario: Invalid invocation or profile
+- **WHEN** an option is missing, repeated or unknown, an operand is extra, destinations alias one another or a source, or the profile fails validation
+- **THEN** exit status is 2 with no output files created or changed
+
+#### Scenario: Operational failure
+- **WHEN** a file is inaccessible, an unrelated destination already exists, or execution, closure or publication fails
+- **THEN** exit status is 1, existing files remain untouched and the command publishes no new data result
+- **AND** any report created by this invocation is retained for diagnosis and cannot establish success on its own
+
+#### Scenario: Safe diagnostics
+- **WHEN** the command fails
+- **THEN** standard output stays empty and standard error gives a bounded diagnostic without paths, member names, field values, exception text or stack traces

@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.time.Clock;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /** Caller-thread state. Advance stages only on normal return to preserve failure coordinates. */
 final class ExtractionRun<I, O> {
@@ -12,7 +13,7 @@ final class ExtractionRun<I, O> {
 
 	private final ExtractionRequest<I, O> request;
 	private final ResourceReader<I> reader;
-	private final RecordTransform<I, O> transform;
+	private final Supplier<PayloadTransform<I, O>> transforms;
 	private final StreamingResourceWriter<O> writer;
 	private ExtractionReport report;
 
@@ -25,12 +26,12 @@ final class ExtractionRun<I, O> {
 	ExtractionRun(
 		ExtractionRequest<I, O> request,
 		ResourceReader<I> reader,
-		RecordTransform<I, O> transform,
+		Supplier<PayloadTransform<I, O>> transforms,
 		StreamingResourceWriter<O> writer
 	) {
 		this.request = request;
 		this.reader = reader;
-		this.transform = transform;
+		this.transforms = transforms;
 		this.writer = writer;
 	}
 
@@ -112,6 +113,8 @@ final class ExtractionRun<I, O> {
 		activePayload = payloads;
 		input = 0;
 		report.payload(payloads, where);
+		stage = Stage.TRANSFORM;
+		var transform = transforms.get();
 		stage = Stage.READ;
 		reader.read(bytes, value -> {
 			input = Math.incrementExact(input);
@@ -125,6 +128,8 @@ final class ExtractionRun<I, O> {
 			before = null;
 			stage = Stage.READ;
 		});
+		stage = Stage.TRANSFORM;
+		transform.end();
 		activePayload = null;
 		stage = Stage.TRAVERSAL;
 	}

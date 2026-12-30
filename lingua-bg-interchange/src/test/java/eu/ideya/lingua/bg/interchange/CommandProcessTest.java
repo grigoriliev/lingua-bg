@@ -32,6 +32,8 @@ class CommandProcessTest {
 	void packagedHelp() throws Exception {
 		String help = """
 			Usage: LinguaBGInterchange --help | formats | (inspect | list) --input PATH [options]
+			       extract --profile PROFILE --input INPUT --output DATA --report REPORT [--records]
+			extract  Project a local resource to JSON Lines with a separate report.
 			formats  List format identifiers and supported directions (read,write).
 			Packaged Java readers and writers support csv, json, jsonl, text and tsv.
 			inspect  Show outer layers through the first archive or payload only.
@@ -57,7 +59,9 @@ class CommandProcessTest {
 	})
 	void invalidInvocationPrintsOnlyUsageOnStandardError(String arguments) throws Exception {
 		String usage = "Usage: LinguaBGInterchange --help | formats"
-			+ " | (inspect | list) --input PATH [options]";
+			+ " | (inspect | list) --input PATH [options]" + System.lineSeparator()
+			+ "       extract --profile PROFILE --input INPUT --output DATA"
+			+ " --report REPORT [--records]";
 		check(arguments, 2, "", usage + System.lineSeparator());
 	}
 

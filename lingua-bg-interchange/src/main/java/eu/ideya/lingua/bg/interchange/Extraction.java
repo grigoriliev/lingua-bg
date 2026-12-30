@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.time.Clock;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /** Opt-in extraction with a separate version 1 JSON Lines report. */
 public final class Extraction {
@@ -28,6 +29,16 @@ public final class Extraction {
 		OutputStream report
 	) throws IOException {
 		requireNonNull(transform);
+		PayloadTransform<I, O> shared = transform::apply;
+		return runVisits(request, () -> shared, data, report);
+	}
+
+	static <I, O> ExtractionSummary runVisits(
+		ExtractionRequest<I, O> request,
+		Supplier<PayloadTransform<I, O>> transform,
+		OutputStream data,
+		OutputStream report
+	) throws IOException {
 		if(requireNonNull(data) == requireNonNull(report)) {
 			throw new IllegalArgumentException("Independent destinations required");
 		}
