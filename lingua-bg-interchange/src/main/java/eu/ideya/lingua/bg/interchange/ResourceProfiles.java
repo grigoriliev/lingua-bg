@@ -1,5 +1,6 @@
 package eu.ideya.lingua.bg.interchange;
 
+import eu.ideya.lingua.bg.interchange.ExtractionReport.Fields;
 import eu.ideya.lingua.bg.interchange.ExtractionRequest.Codec;
 import eu.ideya.lingua.bg.interchange.ExtractionRequest.Mode;
 import eu.ideya.lingua.bg.interchange.JsonValue.ArrayValue;
@@ -57,6 +58,8 @@ public final class ResourceProfiles {
 		);
 		var run = new Run(profile, source, data, report, mode, declared);
 		return switch(profile.format) {
+			case "hunspell-dic" -> run.execute(HunspellFormats.DIC, () -> run::dictionary);
+			case "hunspell-aff" -> run.execute(HunspellFormats.AFF, () -> run::affix);
 			case "conllu" -> run.execute(ConlluFormats.CONLLU, () -> run::sentence);
 			case "text" -> run.execute(TextFormats.TEXT, () -> run::line);
 			case "csv" -> run.execute(TextFormats.CSV, () -> new Rows(profile));
@@ -118,6 +121,50 @@ public final class ResourceProfiles {
 			var rows = sentence.rows().stream().map(Run::annotation).toList();
 			view.put("rows", new ArrayValue(rows));
 			json(new ObjectValue(view), emit);
+		}
+
+		void dictionary(
+			HunspellDicRecord record, RecordConsumer<? super JsonValue> emit
+		) throws IOException {
+			if(record instanceof HunspellDicRecord.Entry entry) {
+				var view = new Fields().add("raw", entry.raw()).add("word", entry.word())
+					.add("flags", entry.flags()).add("morphology", entry.morphology());
+				json(view.build(), emit);
+			}
+		}
+
+		void affix(
+			HunspellAffRecord record, RecordConsumer<? super JsonValue> emit
+		) throws IOException {
+			var view = new Fields().add("raw", record.raw());
+			String flag = null, cross = null, count = null;
+			String strip = null, add = null, condition = null, morphology = null;
+			switch(record) {
+				case HunspellAffRecord.Directive d -> view.add("kind", "directive")
+					.add("directive", d.directive()).add("arguments", d.arguments());
+				case HunspellAffRecord.ClassHeader h -> {
+					view.add("kind", "class").add("directive", h.directive())
+						.add("arguments", h.arguments());
+					flag = h.flag();
+					cross = h.crossProduct();
+					count = h.count();
+				}
+				case HunspellAffRecord.Rule r -> {
+					view.add("kind", "rule").add("directive", r.directive())
+						.add("arguments", r.arguments());
+					flag = r.flag();
+					strip = r.strip();
+					add = r.add();
+					condition = r.condition();
+					morphology = r.morphology();
+				}
+				case HunspellAffRecord.Blank ignored -> { return; }
+				case HunspellAffRecord.Comment ignored -> { return; }
+			}
+			view.add("flag", flag).add("crossProduct", cross).add("count", count)
+				.add("strip", strip).add("add", add).add("condition", condition)
+				.add("morphology", morphology);
+			json(view.build(), emit);
 		}
 
 		void json(JsonValue record, RecordConsumer<? super JsonValue> emit) throws IOException {

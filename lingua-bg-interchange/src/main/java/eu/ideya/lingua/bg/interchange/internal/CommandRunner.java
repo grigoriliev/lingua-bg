@@ -33,7 +33,8 @@ public final class CommandRunner {
 			out.println("extract  Project a local resource to JSON Lines with a separate report.");
 			out.println("formats  List format identifiers and supported directions (read,write).");
 			out.println(
-				"Packaged Java readers and writers support conllu, csv, json, jsonl, text and tsv."
+				"Packaged Java readers and writers support conllu, csv, hunspell-aff,"
+					+ " hunspell-dic, json, jsonl, text and tsv."
 			);
 			out.println("inspect  Show outer layers through the first archive or payload only.");
 			out.println(

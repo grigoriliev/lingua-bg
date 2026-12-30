@@ -295,3 +295,39 @@ For JSON Lines output, use the [Bulgarian sentence profile](README.md#conll-u-pr
 with `ResourceProfiles.run` or the [extract CLI](README.md#extract-command).
 The path `["rows",0,"FORM"]` selects `Чета` from this example. Use `[]` to
 keep the comments and every row in one object.
+
+## Round-trip a Hunspell dictionary
+
+Save this as `Words.java` and run `java -cp "$cp" Words.java` on JDK 21.
+Keep the approximate count and both entries in one session. For an affix
+file, use `HunspellFormats.AFF` in both lookups and a separate session.
+See the [format rules](README.md#hunspell-files) and [extract options](README.md#extract-command).
+
+```java
+import eu.ideya.lingua.bg.interchange.HunspellFormats;
+import eu.ideya.lingua.bg.interchange.RecordPipeline;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+
+class Words {
+	public static void main(String[] args) throws Exception {
+		var formats = HunspellFormats.registry();
+		var reader = formats.reader(HunspellFormats.DIC).orElseThrow();
+		var writer = formats.streamingWriter(HunspellFormats.DIC).orElseThrow();
+		String source = "01\r\nкнига/A st:книга po:N\r\nкнига";
+		var input = new ByteArrayInputStream(source.getBytes(StandardCharsets.UTF_8));
+		RecordPipeline.run(sink -> reader.read(input, sink), writer, System.out);
+	}
+}
+```
+
+Expect three lines, each ending in LF.
+
+```text
+01
+книга/A st:книга po:N
+книга
+```
+
+For selected JSON Lines fields, follow the [two archive profiles](README.md#hunspell-archive-profiles).
+Each run reads one role and writes its own report.

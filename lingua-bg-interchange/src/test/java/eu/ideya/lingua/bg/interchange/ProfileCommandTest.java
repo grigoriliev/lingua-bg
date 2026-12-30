@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import eu.ideya.lingua.bg.interchange.ArchiveTest.Item;
 import eu.ideya.lingua.bg.interchange.ExtractionRequest.Mode;
 import eu.ideya.lingua.bg.interchange.internal.CommandRunner;
 import java.io.ByteArrayOutputStream;
@@ -113,12 +114,57 @@ class ProfileCommandTest extends ExtractionFixture {
 		compareWithJava();
 	}
 
+	@Test
+	void hunspellProfiles() throws IOException {
+		String dictionary = "2\nкнига/A st:книга po:N\nкнига\n";
+		String affix = "SET UTF-8\n# Synthetic example\nSFX A Y 1\nSFX A а и а is:pl\n";
+		var archive = ArchiveTest.zip(
+			new Item("bg.dic", dictionary.getBytes(UTF_8)),
+			new Item("bg.aff", affix.getBytes(UTF_8))
+		);
+		for(String role : List.of("dic", "aff")) {
+			output = dir.resolve(role + ".data");
+			events = dir.resolve(role + ".report");
+			String json = HunspellProfileTest.FULL.formatted(role);
+			Files.writeString(profile, json.replace("\"format\"", "\"header\":false,\"format\""));
+			Files.deleteIfExists(input);
+			invoke(2, command());
+			assertTrue(Files.notExists(output));
+			assertTrue(Files.notExists(events));
+			Files.writeString(profile, json);
+			Files.writeString(input, role.equals("dic") ? "0\nx\nbad/" : affix + "PFX B Y 1");
+			invoke(1, command());
+			assertTrue(Files.notExists(output));
+			var end = ReportCheck.parse(Files.readString(events)).getLast();
+			assertEquals("READ", end.get("stage").getAsString());
+			Files.delete(events);
+			boolean dic = role.equals("dic");
+			String fields = dic ? "\"entry\",\"path\":[]" : """
+				"kind","path":["kind"]},{"target":"source","path":["raw"]""";
+			String id = dic ? "bg-entries" : "bg-rules";
+			json = json.replace("\"value\",\"path\":[]", fields)
+				.replaceFirst("\"demo\"", "\"" + id + "\"")
+				.replace("\"demo\"", "\"demo\",\"release\":\"v1\"");
+			Files.writeString(input, dic ? dictionary : affix);
+			Files.writeString(profile, json);
+			compareWithJava();
+			String plain = data.text();
+			assertEquals(dic ? 2 : 3, plain.lines().count());
+			Files.write(input, archive);
+			String selector = "\"container\":{\"members\":[\"bg." + role + "\"]},";
+			Files.writeString(profile, json.replace("\"input\"", selector + "\"input\""));
+			compareWithJava();
+			assertEquals(plain, data.text());
+		}
+	}
+
 	private void compareWithJava() throws IOException {
 		for(var mode : Mode.values()) {
 			data.reset();
 			report.reset();
-			output = dir.resolve(mode + ".data");
-			events = dir.resolve(mode + ".report");
+			var run = Files.createTempDirectory(dir, mode.name());
+			output = run.resolve("data");
+			events = run.resolve("report");
 			var source = new ResourceSource(input);
 			var result = ResourceProfiles.run(
 				load(Files.readString(profile)), source, data, report, mode, null

@@ -64,7 +64,7 @@ public final class ResourceProfile {
 		var t = TextFormatOptions.DEFAULT;
 		var j = JsonFormatOptions.DEFAULT;
 		switch(format) {
-			case "conllu", "text", "csv", "tsv" -> {
+			case "hunspell-aff", "hunspell-dic", "conllu", "text", "csv", "tsv" -> {
 				text = new TextFormatOptions(
 					input.flag("stripInitialBom"),
 					(int) input.limit("maxRecordBytes", t.maxRecordBytes()),

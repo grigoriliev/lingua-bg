@@ -28,14 +28,25 @@ class BuiltInFormatsTest {
 		assertEquals(List.of("csv", "text", "tsv"), ids(TextFormats.registry()));
 		assertEquals(List.of("json", "jsonl"), ids(JsonFormats.registry()));
 		assertEquals(List.of("conllu"), ids(ConlluFormats.registry()));
-		var all = List.of("conllu", "csv", "json", "jsonl", "text", "tsv");
+		assertEquals(List.of("hunspell-aff", "hunspell-dic"), ids(HunspellFormats.registry()));
+		var all = List.of(
+			"conllu", "csv", "hunspell-aff", "hunspell-dic", "json", "jsonl", "text", "tsv"
+		);
+		for(var key : List.of(
+			new ResourceFormat<>("hunspell-aff", HunspellDicRecord.class),
+			new ResourceFormat<>("hunspell-dic", HunspellAffRecord.class)
+		)) {
+			assertTrue(combined.reader(key).isEmpty());
+			assertTrue(combined.writer(key).isEmpty());
+			assertTrue(combined.streamingWriter(key).isEmpty());
+		}
 		assertEquals(all, ids(combined));
 		var wrong = new ResourceFormat<>("conllu", DelimitedRow.class);
 		assertTrue(combined.reader(wrong).isEmpty());
 		assertTrue(combined.writer(wrong).isEmpty());
 		assertTrue(combined.streamingWriter(wrong).isEmpty());
 		var keys = List.of(
-			ConlluFormats.CONLLU,
+			ConlluFormats.CONLLU, HunspellFormats.AFF, HunspellFormats.DIC,
 			TextFormats.CSV, TextFormats.TEXT, TextFormats.TSV, JsonFormats.JSON, JsonFormats.JSONL
 		);
 		for(var key : keys) {

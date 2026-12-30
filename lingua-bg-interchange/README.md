@@ -17,10 +17,60 @@ and its Error Prone annotations dependency. Regenerate `cp.txt` after upgrading.
 
 ## Read and write built-in formats
 
-Use `BuiltInFormats.registry()` for all six formats or pass both
+Use `BuiltInFormats.registry()` for all eight formats or pass both
 `TextFormatOptions` and `JsonFormatOptions` to configure the families.
 `JsonFormats.registry()` provides [JSON and JSON Lines](#json-and-json-lines).
-All six keys support readers, iterable writers and session writers.
+All eight keys support readers, iterable writers and session writers.
+
+### Hunspell files
+
+Use `HunspellFormats.registry()` for just `DIC` (`hunspell-dic`, `HunspellDicRecord`)
+and `AFF` (`hunspell-aff`, `HunspellAffRecord`). Select one role explicitly.
+Neither reader looks for a companion, resolves flags or aliases, checks spelling
+or generates forms. Keep the original file for byte-level evidence.
+
+Each callback carries one physical line, including layout. `raw()` preserves
+spelling and whitespace without LF or CRLF. Final EOF also ends a nonempty
+line. Bare CR is invalid. Both roles require strict UTF-8. Pass
+`TextFormatOptions` to change the 8388608-byte line budget (excluding terminators)
+or set `stripInitialBom` to remove one uncharged marker per payload. By default
+an initial marker is invalid. A second marker is always invalid. Ignore
+`maxFields`. Streams remain caller-owned, including flushing and closing.
+`RecordFormatException` reports `formatId`, one-based `recordNumber` per read
+or writer session and `reason` only. Expect `SYNTAX` for invalid input structure,
+`UNREPRESENTABLE` for incompatible output, `LIMIT` for excess bytes and
+`ENCODING` for malformed UTF-8 or Java UTF-16.
+
+* A dictionary starts with an approximate count of ASCII digits in the range
+  0 through 9223372036854775807. Leading zeros survive. Later digits are words.
+  Empty lines and lines of only spaces or tabs are blanks. Homonyms, leading
+  hashes and phrases like `бял дом` survive. The first tab or spaces introducing
+  two ASCII letters and a colon start morphology. Remove the separating spaces
+  and tabs, retaining the nonempty tail, including repeated tags and slashes.
+  Use a tab for numeric aliases. A phrase containing ` st:` is ambiguous and
+  parses as annotation. Inspect `raw()` if that matters.
+* In the remaining prefix, a leading slash is literal. The first unescaped slash
+  after the first character starts nonempty flags without horizontal whitespace.
+  Decode only `\/` in the word. Thus `а\/б/12` gives word `а/б` and flags `12`.
+  Missing flags and morphology are null. `HunspellDicRecord.entry(word, flags,
+  morphology)` escapes slashes and checks that all three fields round-trip.
+* Affix lines use spaces and tabs. A first nonblank `#` starts a comment.
+  Other directives retain their case-sensitive name and argument tail after
+  separators, including inline hashes. Absent arguments are null. `SET` requires
+  a first argument of UTF-8 (case insensitive). `FLAG`, `AF`, `AM` and extensions
+  remain ordinary directives.
+* `PFX` and `SFX` headers require a flag, Y or N, and a count in the same range
+  as the dictionary estimate. A trailing hash comment is allowed. Exactly that
+  many rules must follow, skipping blanks and comments. Each repeats the
+  direction and flag, then gives strip and add tokens, optionally a condition
+  and then morphology. In `SFX A 0 и/B [^а] is:pl`, both `0` and `и/B` stay
+  literal. No condition is evaluated. Truncation fails at the next expected line.
+
+Each writer checks raw text, fields and ordering before emitting the line and LF.
+Supply one count per dictionary session, even for an empty dictionary. Use separate
+sessions for separate dictionaries. Finish checks completeness. Closing alone adds
+nothing. Earlier output may survive a failure.
+
 
 ### CoNLL-U sentences
 
@@ -338,11 +388,13 @@ java --module-path "$path" -m "$module/$module.LinguaBGInterchange" formats
 Both commands exit with status 0 and leave standard error empty. `--help`
 prints usage. `formats` lists one identifier per line in sorted order followed
 by a space and `read`, `write` or `read,write`. **Breaking change** for scripts
-that expected five lines or the old help text. Discovery now prints six lines.
+that expected six lines or the old help text. Discovery now prints eight lines.
 
 ```text
 conllu read,write
 csv read,write
+hunspell-aff read,write
+hunspell-dic read,write
 json read,write
 jsonl read,write
 text read,write
@@ -351,7 +403,7 @@ tsv read,write
 
 The CLI supports discovery, inspection, inventory and [profile extraction](#extract-command).
 Invalid usage exits with status 2 and a diagnostic on standard error. Scripts
-comparing help or usage verbatim must account for the new command and format.
+comparing help or usage verbatim must account for the new formats.
 
 ## Local containers
 
@@ -583,7 +635,7 @@ decimal integers. Preserve this order and omit inapplicable options.
    Hash the compact ordered JSON array of exact selectors the same way.
    Select-all uses `[]`.
 2. `reader` then `writer` each have `format`, `encoding` (UTF-8), `maxRecordBytes`.
-   For CSV and TSV append `maxFields`. For CoNLL-U, text, CSV and TSV readers append
+   For CSV and TSV append `maxFields`. For Hunspell, CoNLL-U, text, CSV and TSV readers append
    `stripInitialBom`. For JSON and JSON Lines append `maxDepth`, then for
    JSON alone append `mode`.
 3. `transform` has `id`, nullable `revision` and nullable `settingsSha256`
@@ -630,15 +682,15 @@ No exponents or fractions are allowed for integers.
 | Section | Required | Optional settings and defaults |
 | --- | --- | --- |
 | `container` | none | `outer` defaults to `AUTO` or use `PLAIN`, `GZIP`, `BZIP2`, `XZ`, `ZIP`, `TAR`. `members` is an array of nonempty exact names outermost first, default `[]` for all. `maxDepth` 8, `maxEntries` 100000, `maxBytes` 8589934592 include skipped entries under [container rules](#local-containers). |
-| `input` | `format` | All six formats accept `maxRecordBytes` 8388608. |
-| `conllu`, `text`, `csv`, `tsv` | | `stripInitialBom` false |
+| `input` | `format` | All eight formats accept `maxRecordBytes` 8388608. |
+| `hunspell-aff`, `hunspell-dic`, `conllu`, `text`, `csv`, `tsv` | | `stripInitialBom` false |
 | `csv`, `tsv` | | `header` false, `maxFields` 65536 |
 | `json`, `jsonl` | | `maxDepth` 128. Only `json` accepts `mode`, either `DOCUMENT` (default) or `ARRAY_ELEMENTS`. |
 
 `fields` is a nonempty array. Each object needs a unique nonblank string
 `target` and exactly one selector. Use `"line":true` for text, `index` from 1
 through the effective `maxFields` for positional rows, or a nonempty `column`
-name when `header` is true. CoNLL-U, JSON and JSON Lines require `path`, an array of
+name when `header` is true. Hunspell, CoNLL-U, JSON and JSON Lines require `path`, an array of
 literal object keys and zero-based integer array indices through 2147483647.
 
 ### Mapping and headers
@@ -742,4 +794,80 @@ accepted output. The report omits sentence content. Data ends with LF.
 
 ```json
 {"sentence":{"comments":["# sent_id = demo-1"],"rows":[{"ID":"1","FORM":"Чета","LEMMA":"чета","UPOS":"VERB","XPOS":"_","FEATS":"Person=1","HEAD":"0","DEPREL":"root","DEPS":"_","MISC":"_"}]}}
+```
+
+### Hunspell archive profiles
+
+Choose one [Hunspell role](#hunspell-files) per run. Use exact member names
+for mixed archives. An empty selection sends every leaf to the same reader.
+For plain files omit `container` and supply the corresponding file as input.
+Only `maxRecordBytes` and `stripInitialBom` are optional reader settings.
+Use `path` with these ordered string fields, or `[]` for the whole view.
+
+* Dictionary entries expose `raw`, `word`, `flags`, `morphology`.
+* Affix records expose `raw`, `kind`, `directive`, `arguments`, `flag`,
+  `crossProduct`, `count`, `strip`, `add`, `condition`, `morphology`.
+  Kinds are `directive`, `class` and `rule`. Counts retain their digits.
+
+Absent or inapplicable values are JSON null. Unknown keys fail during mapping.
+Full projections repeat source text and may exceed the JSON Lines writer limit.
+Dictionary counts, blanks and affix comments are filtered before mapping.
+The separate report omits source text and filenames. Summary mode omits
+individual positions. Add `--records` to disclose positions and output ranges,
+including zero outputs for dictionary line 1 and affix line 2 below.
+Matching archive digests identify the same bytes without establishing a pairing.
+
+In a fresh directory with an absolute `path` from the build example, run
+
+```sh
+cat > bg.dic <<'DIC'
+2
+книга/A st:книга po:N
+книга
+DIC
+cat > bg.aff <<'AFF'
+SET UTF-8
+# Synthetic example
+SFX A Y 1
+SFX A а и а is:pl
+AFF
+jar --create --no-manifest --file demo.zip bg.dic bg.aff
+cat > entries.json <<'JSON'
+{
+  "schemaVersion": 1, "id": "bg-entries", "version": "1",
+  "resource": {"id": "demo", "release": "v1"},
+  "container": {"members": ["bg.dic"]},
+  "input": {"format": "hunspell-dic"},
+  "fields": [{"target": "entry", "path": []}]
+}
+JSON
+cat > rules.json <<'JSON'
+{
+  "schemaVersion": 1, "id": "bg-rules", "version": "1",
+  "resource": {"id": "demo", "release": "v1"},
+  "container": {"members": ["bg.aff"]},
+  "input": {"format": "hunspell-aff"},
+  "fields": [{"target": "kind", "path": ["kind"]}, {"target": "source", "path": ["raw"]}]
+}
+JSON
+main=eu.ideya.lingua.bg.interchange.LinguaBGInterchange
+java -cp "$path" "$main" extract --profile entries.json --input demo.zip --output entries.jsonl --report entries-report.jsonl
+java -cp "$path" "$main" extract --profile rules.json --input demo.zip --output rules.jsonl --report rules-report.jsonl
+```
+
+Expect three decoded and completed dictionary lines, one filtered and two
+accepted. The two lines in `entries.jsonl` preserve both occurrences.
+
+```jsonl
+{"entry":{"raw":"книга/A st:книга po:N","word":"книга","flags":"A","morphology":"st:книга po:N"}}
+{"entry":{"raw":"книга","word":"книга","flags":null,"morphology":null}}
+```
+
+Expect four decoded and completed affix lines, one filtered and three
+accepted. The three lines in `rules.jsonl` retain the declared rule.
+
+```jsonl
+{"kind":"directive","source":"SET UTF-8"}
+{"kind":"class","source":"SFX A Y 1"}
+{"kind":"rule","source":"SFX A а и а is:pl"}
 ```

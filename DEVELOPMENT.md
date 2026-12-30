@@ -129,7 +129,7 @@ Duplicate diagnostics are expected. Successful assertions produce no summary. Th
 
 ### Interchange smoke checks
 
-Run the [Interchange launch examples](lingua-bg-interchange/README.md) with the full Maven runtime path, including Commons Compress, XZ, Commons IO, Codec, Lang, Commons CLI, Gson 2.15.0 and Error Prone annotations. Compare classpath and module-path help, the six `formats` lines (`conllu read,write`, `csv read,write`, `json read,write`, `jsonl read,write`, `text read,write`, `tsv read,write`) and the XZ inspection and listing. Check status 0 and empty standard error. Compile the example clients in a separate named module and run custom registration, the generated TSV archive example and both transfers in `Transfer.java`. Run `Combine.java` and check for `["и","ѝ","и"]` without a newline. Run the developer guide JSON example on JDK 21. Compare the CSV quoting and the ordered nonempty fields from the two archive members with the documented output. The container tests generate synthetic files in temporary directories, including ZIP capacity cases above 64 MiB.
+Run the [Interchange launch examples](lingua-bg-interchange/README.md) with the full Maven runtime path, including Commons Compress, XZ, Commons IO, Codec, Lang, Commons CLI, Gson 2.15.0 and Error Prone annotations. Compare classpath and module-path help, the eight `formats` lines (`conllu read,write`, `csv read,write`, `hunspell-aff read,write`, `hunspell-dic read,write`, `json read,write`, `jsonl read,write`, `text read,write`, `tsv read,write`) and the XZ inspection and listing. Check status 0 and empty standard error. Compile the example clients in a separate named module and run custom registration, the generated TSV archive example and both transfers in `Transfer.java`. Run `Combine.java` and check for `["и","ѝ","и"]` without a newline. Run the developer guide JSON example on JDK 21. Compare the CSV quoting and the ordered nonempty fields from the two archive members with the documented output. The container tests generate synthetic files in temporary directories, including ZIP capacity cases above 64 MiB.
 
 Check incremental delivery in a separate JVM after compiling the tests.
 The producer emits 100000 distinct strings of at least 1024 ASCII characters.
@@ -174,7 +174,7 @@ Run the [Java example](lingua-bg-interchange/DEVELOPER_GUIDE.md#run-a-resource-p
 and [extract command](lingua-bg-interchange/README.md#extract-command) with
 fresh destinations. Compare exact data, configuration digest and totals on
 both launch paths. Expect separate run IDs. Repeat with `--records` to check
-header filtering. Help and usage include `extract`. Help now lists CoNLL-U first.
+header filtering. Help and usage include `extract`. Help now includes both Hunspell formats. Run the developer guide Hunspell example on JDK 21.
 
 With the test classes and runtime path from the extraction check, run this
 probe from the root. Expect `40000` and `LIMIT`. It verifies a streaming digest
@@ -195,6 +195,18 @@ Expect `40000` with a 32 MiB heap.
 mvn -f lingua-bg-interchange/pom.xml test-compile dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt
 dir=lingua-bg-interchange/target
 java -Xmx32m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.lingua.bg.interchange.ConlluHeapCheck
+```
+
+### Hunspell heap check
+
+Run from the root on JDK 21. With a 32 MiB heap, generate over 39 MiB per
+role, filter one line per file and compare the profile totals and output digest
+with incremental expectations. Expect `dic 40000` and `aff 40000`.
+
+```sh
+mvn -f lingua-bg-interchange/pom.xml test-compile dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt
+dir=lingua-bg-interchange/target
+java -Xmx32m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.lingua.bg.interchange.HunspellHeapCheck
 ```
 
 ### Checking compiler settings
