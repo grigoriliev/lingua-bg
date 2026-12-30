@@ -13,7 +13,9 @@ import java.util.List;
 import java.util.function.Function;
 
 /** Buffer one validated record before touching the destination. */
-final class TextRecordWriter {
+final class TextRecordWriter<T> extends RecordSession<T> {
+	private final OutputStream output;
+	private final Function<T, List<String>> fields;
 	private final RecordBudget budget;
 	private final boolean csv;
 	private final boolean tsv;
@@ -21,29 +23,33 @@ final class TextRecordWriter {
 	private final ByteBuffer chunk = ByteBuffer.allocate(8192);
 	private final ByteArrayOutputStream record = new ByteArrayOutputStream();
 
-	TextRecordWriter(ResourceFormat<?> format, TextFormatOptions options) {
+	TextRecordWriter(
+		ResourceFormat<T> format,
+		TextFormatOptions options,
+		OutputStream output,
+		Function<T, List<String>> fields
+	) {
+		this.output = output;
+		this.fields = fields;
 		budget = new RecordBudget(format, options);
 		csv = format == TextFormats.CSV;
 		tsv = format == TextFormats.TSV;
 	}
 
-	<T> void write(
-		Iterable<? extends T> records, OutputStream output, Function<T, List<String>> fields
-	) throws IOException {
-		for(T value : records) {
-			var row = fields.apply(value);
-			for(int i = 0; i < row.size(); i++) {
-				if(i > 0) {
-					budget.nextField();
-					append(csv ? ',' : '\t');
-				}
-				writeField(row.get(i));
+	@Override
+	protected void writeRecord(T value) throws IOException {
+		var row = fields.apply(value);
+		for(int i = 0; i < row.size(); i++) {
+			if(i > 0) {
+				budget.nextField();
+				append(csv ? ',' : '\t');
 			}
-			record.writeTo(output);
-			output.write('\n');
-			record.reset();
-			budget.nextRecord();
+			writeField(row.get(i));
 		}
+		record.writeTo(output);
+		output.write('\n');
+		record.reset();
+		budget.nextRecord();
 	}
 
 	private void append(int b) throws RecordFormatException {

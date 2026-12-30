@@ -83,4 +83,31 @@ class ResourceRegistryTest {
 		assertSame(READER, after.reader(ALPHA).orElseThrow());
 		assertSame(WRITER, after.writer(ZETA).orElseThrow());
 	}
+
+	@Test
+	void streamingLookupSharesWriterSlotAndSnapshot() {
+		StreamingResourceWriter<String> streaming = out -> fail("Opened during lookup");
+		var builder = ResourceRegistry.builder()
+			.registerWriter(ZETA, WRITER)
+			.registerReader(ALPHA, READER);
+		var before = builder.build();
+		var registry = builder.registerWriter(ALPHA, streaming).build();
+		assertTrue(before.streamingWriter(ALPHA).isEmpty());
+		assertTrue(registry.streamingWriter(ZETA).isEmpty());
+		assertSame(WRITER, registry.writer(ZETA).orElseThrow());
+		assertTrue(registry.streamingWriter(new ResourceFormat<>("beta", String.class)).isEmpty());
+		assertTrue(registry.streamingWriter(new ResourceFormat<>("alpha", Object.class)).isEmpty());
+		assertSame(streaming, registry.writer(ALPHA).orElseThrow());
+		assertSame(streaming, registry.streamingWriter(ALPHA).orElseThrow());
+		assertThrows(IllegalArgumentException.class, () -> builder.registerWriter(ALPHA, WRITER));
+		assertThrows(
+			IllegalArgumentException.class, () -> builder.registerWriter(ALPHA, streaming)
+		);
+		assertThrows(IllegalArgumentException.class, () -> builder.registerWriter(ZETA, streaming));
+		assertSame(streaming, builder.build().streamingWriter(ALPHA).orElseThrow());
+		assertSame(WRITER, builder.build().writer(ZETA).orElseThrow());
+		var alpha = new Descriptor("alpha", String.class, true, true);
+		var zeta = new Descriptor("zeta", String.class, false, true);
+		assertEquals(List.of(alpha, zeta), registry.formats());
+	}
 }

@@ -93,6 +93,91 @@ java --module-path "$path:example/out" -m example/example.Table example/data.zip
 Expect `words.tsv [книга, 001]`. To write rows to a caller-owned output stream,
 use `registry.writer(TextFormats.TSV).orElseThrow().write(rows, output)`.
 
+## Stream records between formats
+
+Resolve `streamingWriter(key)` before consuming input. Both `TextFormats` factories
+support sessions for all three formats. A custom two-argument writer lambda
+still works through `writer(key)` with an iterable. If streaming lookup is empty,
+use that path when you have an iterable or register a `StreamingResourceWriter<T>`
+through `registerWriter` for a push source. Reopening per record would reset
+numbering and repeat any format trailer.
+
+Save this as `example/Transfer.java` with the module descriptor below. The first
+transfer converts TSV directly to CSV. The second runs one session across every
+payload in a ZIP of TSV files. It expands each row and skips empty fields.
+
+```java
+package example;
+
+import eu.ideya.lingua.bg.interchange.ContainerOptions;
+import eu.ideya.lingua.bg.interchange.DelimitedRow;
+import eu.ideya.lingua.bg.interchange.RecordPipeline;
+import eu.ideya.lingua.bg.interchange.RecordProducer;
+import eu.ideya.lingua.bg.interchange.RecordTransform;
+import eu.ideya.lingua.bg.interchange.ResourceSource;
+import eu.ideya.lingua.bg.interchange.TextFormats;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public class Transfer {
+	public static void main(String[] args) throws IOException {
+		var formats = TextFormats.registry();
+		var reader = formats.reader(TextFormats.TSV).orElseThrow();
+		var csv = formats.streamingWriter(TextFormats.CSV).orElseThrow();
+		try(var input = Files.newInputStream(Path.of(args[0]))) {
+			RecordPipeline.run(emit -> reader.read(input, emit), csv, System.out);
+		}
+
+		var source = new ResourceSource(Path.of(args[1]));
+		RecordProducer<DelimitedRow> rows = emit -> source.visit(
+			ContainerOptions.DEFAULT, (where, bytes) -> reader.read(bytes, emit)
+		);
+		RecordTransform<DelimitedRow, String> fields = (row, emit) -> {
+			for(String field : row.fields()) emit.accept(field);
+		};
+		RecordTransform<String, String> nonempty = (value, emit) -> {
+			if(!value.isEmpty()) emit.accept(value);
+		};
+		var text = formats.streamingWriter(TextFormats.TEXT).orElseThrow();
+		RecordPipeline.run(rows, fields.andThen(nonempty), text, System.out);
+		System.out.flush();
+	}
+}
+```
+
+```sh
+printf 'книга\tа,б\nкнига\t\n' > example/input.tsv
+printf 'и\t\tѝ' > example/first.tsv
+printf 'кни́га\tкни́га\n' > example/second.tsv
+jar --create --no-manifest --file example/rows.zip -C example first.tsv -C example second.tsv
+javac --module-path "$path" -d example/out example/*.java
+java --module-path "$path:example/out" -m example/example.Transfer example/input.tsv example/rows.zip
+```
+
+Expected output
+
+```text
+книга,"а,б"
+книга,
+и
+ѝ
+кни́га
+кни́га
+```
+
+Each emission reaches the destination before returning. Use callbacks only on
+the calling thread during their invocation, propagate failures immediately and
+never keep a borrowed payload stream. Input numbering restarts per payload.
+Output numbering counts emitted records across the session, including each
+expansion and excluding skipped values.
+
+The pipeline finishes only after the whole producer succeeds, including checks
+on unselected members. Direct session users should call `finish()` on success
+inside try-with-resources. Closing alone releases resources without completing
+the encoding. The caller owns final flushing and closing of the streams. An
+error can leave partial output, so treat results as incomplete until success.
+
 ## Register a format in a Java application
 
 Save the following files under `example/`. This client defines its own record and

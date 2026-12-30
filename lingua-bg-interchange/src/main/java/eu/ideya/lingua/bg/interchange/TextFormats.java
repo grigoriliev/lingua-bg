@@ -7,7 +7,8 @@ import java.util.Objects;
  * Strict UTF-8 without normalization or replacement. Readers retain U+FEFF by default.
  * Enable {@link TextFormatOptions#stripInitialBom()} to discard one initial marker per input.
  * Writers never add a marker. Readers accept CR, LF, CRLF and an unterminated last record.
- * Writers end every record with LF.
+ * Writers support iterable and session output. Each acceptance writes the validated record
+ * and LF before returning. Finish and close add no bytes.
  *
  * <p>Each call borrows its stream and stops on the first failure. Callers own final flushing
  * and closing. Earlier records may remain visible. Codec failures raise
@@ -46,12 +47,13 @@ public final class TextFormats {
 	/** @return a registry applying the supplied settings independently on each call */
 	public static ResourceRegistry registry(TextFormatOptions options) {
 		Objects.requireNonNull(options);
+		StreamingResourceWriter<String> text = output ->
+			new TextRecordWriter<>(TEXT, options, output, List::of);
 		var builder = ResourceRegistry.builder()
 			.registerReader(TEXT, (input, sink) ->
 				new TextRecordReader(TEXT, options, row -> sink.accept(row.getFirst()))
 					.read(input))
-			.registerWriter(TEXT, (records, output) ->
-				new TextRecordWriter(TEXT, options).write(records, output, List::of));
+			.registerWriter(TEXT, text);
 		registerTable(builder, TSV, options);
 		registerTable(builder, CSV, options);
 		return builder.build();
@@ -65,7 +67,8 @@ public final class TextFormats {
 		builder.registerReader(format, (input, sink) ->
 			new TextRecordReader(format, options, row -> sink.accept(new DelimitedRow(row)))
 				.read(input));
-		builder.registerWriter(format, (records, output) ->
-			new TextRecordWriter(format, options).write(records, output, DelimitedRow::fields));
+		StreamingResourceWriter<DelimitedRow> writer = output ->
+			new TextRecordWriter<>(format, options, output, DelimitedRow::fields);
+		builder.registerWriter(format, writer);
 	}
 }

@@ -23,7 +23,7 @@ public final class RecordFormatException extends IOException {
 		return formatId;
 	}
 
-	/** @return the one-based logical record within this call, counting multiline CSV rows once */
+	/** @return the one-based logical record in this read or output session */
 	public long recordNumber() {
 		return recordNumber;
 	}

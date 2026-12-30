@@ -51,6 +51,16 @@ public final class ResourceRegistry {
 		return Optional.ofNullable(matching(entries.get(format.id()), format)).map(Entry::writer);
 	}
 
+	/**
+	 * Return the same writer as {@link #writer} if it supports sessions. An iterable-only
+	 * writer, missing registration or mismatched record class yields an empty result.
+	 */
+	public <T> Optional<StreamingResourceWriter<T>> streamingWriter(ResourceFormat<T> format) {
+		var handler = writer(format).orElse(null);
+		return handler instanceof StreamingResourceWriter<T> streaming
+			? Optional.of(streaming) : Optional.empty();
+	}
+
 	// Entry construction ties both handlers to the exact class token checked here.
 	@SuppressWarnings("unchecked")
 	private static <T> Entry<T> matching(Entry<?> entry, ResourceFormat<T> format) {
