@@ -1,0 +1,114 @@
+# Lingua-BG Interchange developer guide
+
+Use the Java API to convert records. Use the [CLI](README.md#inspect-and-list)
+to check what a file contains. Interchange runs independently of Core and Audit.
+
+## Convert TSV to CSV
+
+`ResourceSource` detects compression and archives by content. You choose the
+record format inside. This example treats every file in the input as TSV and
+writes one CSV stream in encounter order, without collecting the rows.
+
+From the repository root in a Unix shell, build with JDK 21 and Maven.
+
+```sh
+cd lingua-bg-interchange
+mvn verify dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt
+cp="target/lingua-bg-interchange-0.1.0-SNAPSHOT.jar:$(cat target/cp.txt)"
+```
+
+For a separate Maven project, run `mvn install` in this module and depend on
+`eu.ideya.lingua.bg:lingua-bg-interchange:0.1.0-SNAPSHOT`. Named modules add
+`requires eu.ideya.lingua.bg.interchange;`.
+
+Save as `target/Convert.java`.
+
+```java
+import eu.ideya.lingua.bg.interchange.ContainerOptions;
+import eu.ideya.lingua.bg.interchange.DelimitedRow;
+import eu.ideya.lingua.bg.interchange.RecordPipeline;
+import eu.ideya.lingua.bg.interchange.RecordProducer;
+import eu.ideya.lingua.bg.interchange.ResourceSource;
+import eu.ideya.lingua.bg.interchange.TextFormats;
+import java.io.IOException;
+import java.nio.file.Path;
+
+class Convert {
+	public static void main(String[] args) throws IOException {
+		var formats = TextFormats.registry();
+		var tsv = formats.reader(TextFormats.TSV).orElseThrow();
+		var csv = formats.streamingWriter(TextFormats.CSV).orElseThrow();
+		var source = new ResourceSource(Path.of(args[0]));
+		RecordProducer<DelimitedRow> rows = emit -> source.visit(
+			ContainerOptions.DEFAULT, (where, input) -> tsv.read(input, emit)
+		);
+		RecordPipeline.run(rows, csv, System.out);
+		System.out.flush();
+	}
+}
+```
+
+Try a plain file, then the same file inside a ZIP.
+
+```sh
+printf 'книга\t001\nи\tсъюз, частица\nѝ\t\n' > target/words.tsv
+java -cp "$cp" target/Convert.java target/words.tsv
+jar --create --no-manifest --file target/words.zip -C target words.tsv
+java -cp "$cp" target/Convert.java target/words.zip
+```
+
+Both runs print the same CSV. The leading zeros survive, the comma triggers
+quoting and the final empty field stays in place.
+
+```text
+книга,001
+и,"съюз, частица"
+ѝ,
+```
+
+For a mixed archive, [select members by exact name](README.md#named-client-reading-a-tsv-archive).
+Read each borrowed stream inside its callback. The reader starts fresh for
+each member, so even a missing final newline cannot join two members' rows.
+
+## Adapt the converter
+
+**Keep only words with a nonempty second field.** Replace the
+`RecordPipeline.run` line with this transform. It skips short rows and emits
+the first field as one line of text. The sample prints `книга` and `и`.
+
+```java
+var text = formats.streamingWriter(TextFormats.TEXT).orElseThrow();
+RecordPipeline.run(rows, (row, emit) -> {
+	var fields = row.fields();
+	if(fields.size() > 1 && !fields.get(1).isEmpty()) emit.accept(fields.getFirst());
+}, text, System.out);
+```
+
+**Already have rows in memory?** Use the ordinary writer with an iterable.
+For example, replace the body of `main` with the following to print `книга,001`.
+
+```java
+var row = new DelimitedRow(java.util.List.of("книга", "001"));
+var csv = TextFormats.registry().writer(TextFormats.CSV).orElseThrow();
+csv.write(java.util.List.of(row), System.out);
+System.out.flush();
+```
+
+CSV and TSV share immutable `DelimitedRow` values. Text uses `String`.
+Headers are ordinary records. For an application-specific type,
+[register a reader or writer](README.md#register-a-format-in-a-java-application)
+on an empty builder. Lookup matches both ID and class. A writer that only
+accepts iterables won't appear in `streamingWriter`.
+
+## Handle failures
+
+- Check `RecordFormatException.formatId()`, `recordNumber()` and `reason()`.
+  Input positions start at 1 per payload. Keep `where` for context. Output
+  positions count emitted records across the whole pipeline.
+- Check [format limits](README.md#read-and-write-built-in-formats) for oversized
+  records and [container limits](README.md#local-containers) for total expansion.
+  Even skipped members count toward traversal limits.
+- Let failures propagate. The pipeline finishes its writer only after the
+  entire visit succeeds. Earlier bytes can survive a failure. For all-or-nothing
+  file output, write to a temporary file and publish it only after successful
+  completion and close. You own flushing and closing streams you supply.

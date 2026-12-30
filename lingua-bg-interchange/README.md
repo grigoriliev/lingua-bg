@@ -1,5 +1,8 @@
 # Lingua-BG Interchange
 
+Start with the [developer guide](DEVELOPER_GUIDE.md) for a runnable TSV-to-CSV
+converter. This page covers format rules, named Java clients and CLI options.
+
 Build from the repository root with JDK 21 and Maven.
 
 ```sh
