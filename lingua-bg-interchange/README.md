@@ -460,3 +460,91 @@ java --module-path "$path:example/out" -m example/example.Combine example/data-j
 ```
 
 Expect `["и","ѝ","и"]` with no trailing newline.
+
+## Extraction provenance
+
+Use [the Java example](DEVELOPER_GUIDE.md#trace-an-extraction) to run one
+built-in reader and one streaming writer with independent options. The
+transform must emit synchronously, propagate errors and never retain its
+callback. Keep the regular file stable throughout. Use fresh, independent
+destinations. The runner rejects identical stream arguments before I/O,
+but cannot detect aliases through wrappers or a destination over the source.
+
+### Version 1 report
+
+Each UTF-8 JSON Lines object ends in LF and requires integer `schemaVersion`
+1, a fresh UUID string `runId` shared by the attempt, consecutive integer
+`seq` starting at 1 and string `event`. All fields listed below are required.
+Unknown nullable fields use explicit JSON null. Times are ISO-8601 UTC
+instants. Counts are nonnegative longs and positions start at one.
+
+| Event in order | Additional fields |
+| --- | --- |
+| `start` once | `startedAt`, `mode` (default SUMMARY or explicit RECORDS), `declared`, `runtime`, `settings`, `configSha256` |
+| `source` once after fingerprinting | `inputBytes`, `inputSha256`. Failure before fingerprinting completes omits this event. |
+| `payload` per selected visit in RECORDS | `payload` counts visits including empty ones. Ordered `steps` is empty for plain input. Each step has lowercase `layer` and archive entry `position` (null for compressors). |
+| `record` per completed input following its payload in RECORDS | `payload`, local logical `input`, session-wide `firstOutput` (null for a filter), `outputCount` |
+| `success` last | `endedAt`, `totals`, `outputBytes`, `outputSha256` after writer finish and cleanup |
+| `failure` instead of success | `endedAt`, `totals`, `stage`, `reason`, `position`. Partial data has no final identity. |
+
+In `declared`, supply `resourceId` and `transformId`. Optional fields are
+`release`, `sourceRef`, `rightsRef`, `transformRevision`, `transformSettingsSha256`
+and `softwareRevision`. Use opaque labels matching
+`[A-Za-z0-9][A-Za-z0-9._-]{0,127}` except for the digest. All digests are
+64 lowercase hexadecimal SHA-256 digits. Observed `runtime` holds
+`javaVersion` and nullable `interchangeVersion` from build metadata.
+
+Reconcile `totals` using selected `payloads`, callbacks entered (`decoded`),
+normal transform returns (`completed`), completed zero-output inputs
+(`filtered`) and successful writer acceptances (`accepted`). At success
+decoded equals completed. In RECORDS, check contiguous payload and input
+numbers (inputs restart per payload), one record per completion, one zero
+range per filter and contiguous positive ranges covering all acceptances.
+A buffered JSON document can be accepted before any bytes appear.
+
+Failure stages are SOURCE, TRAVERSAL, READ, TRANSFORM, WRITE, FINISH and
+CLEANUP. Reasons are SOURCE_CHANGED, IO, RUNTIME or a codec reason
+(ENCODING, SYNTAX, UNREPRESENTABLE, LIMIT). SUMMARY uses null `position`.
+RECORDS supplies nullable `payload`, `input`, `attemptedOutput`, `firstOutput`
+and `outputCount` inside it. Add an interrupted input's partial range to
+the completed ranges. A rejected input before callback entry contributes
+nothing to decoded or filtered. Unread records have no implied count.
+
+Reject malformed or truncated lines, mixed IDs, gaps, inconsistent counts,
+missing or repeated terminals and anything after a terminal. Require success,
+a normal call return and successful storage of both streams before use.
+Report errors stop processing without retry. A write can throw after making
+bytes visible. The caller must flush and close both destinations and discard
+the pair if either fails. Stage both privately since publication is not atomic.
+
+### Reproducing fingerprints
+
+The extra sequential input pass covers the entire original file, including
+compression, archive metadata and skipped members, outside the traversal
+budget. Size, modification time and available file key are checked before
+and after hashing and at traversal completion. These checks can miss changes.
+Output covers just the data bytes submitted, including escaping, terminators
+and final framing, before caller wrappers. For example, copying `ѝ` followed
+by LF as text yields 3 bytes on each side with SHA-256
+`a3eab9c44999e0f4ba1975eab95a998359373b0fc4737e556170b9e6c0df92dc`.
+
+Hash the compact UTF-8 JSON encoding of `settings` without LF, using the
+built-in JSON writer's escaping, uppercase enum names, JSON booleans and
+decimal integers. Preserve this order and omit inapplicable options.
+
+1. `container` has `outer`, `maxDepth`, `maxEntries`, `maxBytes`, `selectorSha256`.
+   Hash the compact ordered JSON array of exact selectors the same way.
+   Select-all uses `[]`.
+2. `reader` then `writer` each have `format`, `encoding` (UTF-8), `maxRecordBytes`.
+   For CSV and TSV append `maxFields`. For text, CSV and TSV readers append
+   `stripInitialBom`. For JSON and JSON Lines append `maxDepth`, then for
+   JSON alone append `mode`.
+3. `transform` has `id`, nullable `revision` and nullable `settingsSha256`
+   from the declarations.
+
+Keep the private selectors, code and transform settings separately for replay.
+The configuration digest excludes source, time, run ID, software and report
+detail. Declarations do not verify code or grant rights. Reports omit paths,
+names, values and exception text, but hashes can identify known inputs,
+labels can disclose information and RECORDS reveals order and membership.
+Restrict report access and enable RECORDS only when allowed.

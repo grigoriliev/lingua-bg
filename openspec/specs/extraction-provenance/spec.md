@@ -1,0 +1,124 @@
+# extraction-provenance Specification
+
+## Purpose
+
+Let Java callers trace a local extraction back to its source bytes and processing settings, reconcile input and output records, and identify incomplete results without adding metadata to linguistic data.
+
+## Requirements
+
+### Requirement: Opt-in extraction
+An extraction SHALL process one stable local source with one built-in reader, a synchronous per-input transformation and one built-in session writer. It SHALL write data and a separate report to distinct caller-owned streams, preserve the existing traversal, codec and pipeline semantics and keep memory independent of total record count.
+
+#### Scenario: Equivalent data
+- **WHEN** a caller runs the same selected TSV-to-CSV transformation with and without reporting
+- **THEN** the successful data bytes, order, duplicate rows and original Unicode values match
+- **AND** neither supplied stream is flushed or closed by the extraction
+
+#### Scenario: Invalid request
+- **WHEN** the two stream arguments are the same instance or an input format or writer is unavailable
+- **THEN** the call fails before reading the source or writing either stream
+
+#### Scenario: Incremental operation
+- **WHEN** a generated record sequence larger than the available heap is processed in record mode with discarding destinations
+- **THEN** reporting completes without retaining all payloads, records or links in memory
+
+### Requirement: Versioned run report
+The report SHALL be UTF-8 JSON Lines with one LF-terminated object per event, a common schema version of 1, a run ID and consecutive sequence numbers starting at 1. A run starts with `start`, emits `source` after fingerprinting and ends with exactly one `success` or `failure` if reporting remains possible. Only record mode adds `payload` and `record` events.
+
+#### Scenario: Successful empty run
+- **WHEN** an empty plain text file is transferred to JSON Lines in summary mode
+- **THEN** the report contains exactly `start`, `source` and `success`, identifies one selected payload and reports zero decoded and accepted records
+
+#### Scenario: No usable source
+- **WHEN** the source cannot be opened after the start event was written
+- **THEN** the report ends in failure with no invented source digest and no data records
+
+#### Scenario: Incomplete evidence
+- **WHEN** a report is truncated, lacks a terminal event, mixes run IDs, has a sequence gap or contains events after a terminal event
+- **THEN** it cannot be treated as a completed run even if a data file exists
+
+### Requirement: Declared and observed metadata
+The start event SHALL distinguish supplied resource, release, rights, transform and revision references from runtime observations. It SHALL identify the reader, writer, UTF-8 encoding, effective options, trace mode, runtime version, UTC start time and a reproducible configuration SHA-256. Unknown optional metadata SHALL remain explicit JSON nulls. Terminal events SHALL carry UTC end time and totals.
+
+#### Scenario: Repeatability
+- **WHEN** two attempts on the same bytes and settings have different run IDs and start times
+- **THEN** their configuration and source digests agree
+- **AND** changing a selected member, codec setting or declared transform revision changes the configuration digest
+
+#### Scenario: Unknown information
+- **WHEN** a release, rights reference or software revision is unavailable
+- **THEN** the corresponding value is null and no approval, inferred licence or fabricated version is recorded
+
+### Requirement: Byte identity
+The source event SHALL give the byte length and lowercase hexadecimal SHA-256 of the entire original file before traversal. Detected source changes SHALL fail the extraction. Only successful runs SHALL report the final output length and SHA-256, covering all data bytes submitted to the destination including framing and excluding the report.
+
+#### Scenario: Compressed input and framed output
+- **WHEN** a ZIP member is selected and written as a JSON array
+- **THEN** the source hash matches an independent digest of the complete ZIP including unselected members
+- **AND** the output hash matches the exact supplied bytes including the closing bracket
+
+#### Scenario: Delayed output
+- **WHEN** a JSON document writer accepts one value but a later member fails before finish
+- **THEN** the accepted count can be one even though zero document bytes were written
+- **AND** the failure event contains no complete output hash or final length
+
+#### Scenario: Changed file
+- **WHEN** the root file size or modification time changes between fingerprinting and the end of traversal
+- **THEN** the operation fails before successful writer finalization
+
+### Requirement: Record lineage
+In record mode each selected payload SHALL emit its one-based visit number and ordered container layers with archive entry positions. Each completed input SHALL emit its one-based logical record position within that payload and its contiguous range of accepted session outputs. Position numbering SHALL preserve duplicates, use the reader's logical boundaries and restart only for input at each payload.
+
+#### Scenario: Repeated member names
+- **WHEN** exact selection matches identically named entries at TAR positions 1 and 3, each wrapping gzip content
+- **THEN** two distinct payload events show the respective TAR positions and gzip layers
+- **AND** the first input in each has position 1 while the output sequence continues across both
+
+#### Scenario: Filter and expansion
+- **WHEN** three inputs yield zero, two and one successful emissions respectively
+- **THEN** the record events have `(firstOutput, outputCount)` values `(null,0)`, `(1,2)` and `(3,1)`
+- **AND** the terminal totals are three decoded, three completed, one filtered and three accepted
+
+#### Scenario: Logical boundaries
+- **WHEN** a CSV row spans two physical lines or a JSON array is read in element mode
+- **THEN** the CSV row gets one position and each direct array element gets a separate position
+
+### Requirement: Reconciled progress
+Count payloads entered, inputs decoded at callback entry, inputs completed on normal transform return, completed inputs with zero emissions as filtered and outputs accepted on successful writer acceptance. Failed attempts SHALL retain partial counts. Invalid records SHALL stop the run and remain distinguishable from filters. No count SHALL imply how much unread data remained.
+
+#### Scenario: Failure within an expansion
+- **WHEN** the first input emits one accepted output and the writer rejects the next emission
+- **THEN** the failure shows one decoded, zero completed, zero filtered and one accepted
+- **AND** record mode links that partial range to input 1 and identifies attempted output 2 without emitting a completed record event
+
+#### Scenario: Invalid second payload
+- **WHEN** a reader rejects the first record of the second selected payload
+- **THEN** the failure identifies the read stage and codec reason, excludes that record from decoded and filtered totals and stops before later members
+- **AND** record mode identifies payload 2 and local input 1
+
+### Requirement: Restricted diagnostics
+Both modes SHALL omit raw records, root paths, member and selector names, arbitrary exception messages and stack traces. Summary mode SHALL omit individual payload and record locations. Failures SHALL use bounded stage and reason codes. Record mode SHALL include only known positions and avoid attributing traversal errors to a previously completed member.
+
+#### Scenario: Sensitive details
+- **WHEN** a fixture places distinct sentinel strings in the root path, archive name, selected member name, payload and thrown exception
+- **THEN** none appears in the report, including on failure
+- **AND** summary mode includes no per-input links or member positions
+
+#### Scenario: Late traversal failure
+- **WHEN** a filtered member fails validation after the last selected payload returned
+- **THEN** the report attributes failure to traversal without reusing the last input position and no success trailer is added to data
+
+### Requirement: Failure and completion boundary
+The runner SHALL report success only after traversal, writer finish and writer cleanup succeed. Processing exceptions SHALL propagate unchanged. If failure reporting also fails, preserve the original error with the secondary error suppressed. Failure of the report destination SHALL fail the call without retries or further writes to the damaged report.
+
+#### Scenario: Broken report during traversal
+- **WHEN** the report destination fails while recording a completed input
+- **THEN** no further input is processed, the data session is abandoned and the report exception reaches the caller
+
+#### Scenario: Failed terminal write
+- **WHEN** writing the success event fails after the data writer has finished
+- **THEN** the call fails despite the completed data stream and no second terminal event is attempted
+
+#### Scenario: Two failures
+- **WHEN** a transform fails and the report destination then fails during the failure event
+- **THEN** the original transform exception reaches the caller with the distinct report exception suppressed

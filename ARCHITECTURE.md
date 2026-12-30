@@ -53,6 +53,8 @@ Text records are strings. CSV and TSV share immutable positional `DelimitedRow` 
 
 An optional `StreamingResourceWriter` shares the ordinary writer slot and descriptor. `ResourceRegistry.streamingWriter` checks the exact typed key and session support. `RecordPipeline.run` opens one session, forwards each emission synchronously through any composed transforms and finishes only after the producer returns. A producer can cover an entire archive visit. Closing always releases resources and never writes a success trailer. The iterable bridge drives the same session lifecycle. Pipeline storage is independent of total record count. Codec buffers and any data retained by application callbacks are separate.
 
+[Extraction.run](lingua-bg-interchange/README.md#extraction-provenance) optionally fingerprints a stable regular file in a separate sequential pass before traversal. One producer spans all selected payloads. A second JSON Lines session records settings, totals and byte identities. Explicit RECORDS mode adds anonymous layer positions and contiguous acceptance ranges per input. The data digest becomes final only after pipeline cleanup. Callers must check both destinations after closing them. Existing direct calls incur no extra pass.
+
 Handlers borrow caller streams for one synchronous operation. Readers deliver records to a callback and writers consume one pass over the source. Both preserve order and duplicates and stop at the first failure. The caller owns final flushing and closing. The API performs no normalization, UID encoding, ID allocation or lemma grouping.
 
 ## Following an audit

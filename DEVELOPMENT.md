@@ -154,6 +154,20 @@ dir=lingua-bg-interchange/target
 java -Xmx16m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.lingua.bg.interchange.JsonHeapCheck
 ```
 
+### Extraction heap check
+
+Run on JDK 21 from the root. The probe generates over 31 MiB of text,
+discards both streams and checks delivery before the next transform.
+Expect `SUMMARY 32000` and `RECORDS 32000`. The runner keeps counters and
+one active range. Allow separate space for codec buffers, settings, container
+limits (especially embedded ZIPs) and anything the transform retains.
+
+```sh
+mvn -f lingua-bg-interchange/pom.xml test-compile dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt
+dir=lingua-bg-interchange/target
+java -Xmx16m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.lingua.bg.interchange.ExtractionHeapCheck
+```
+
 ### Checking compiler settings
 
 Use `javap -verbose` on each module's target/classes/module-info.class and production classes to check major versions. In a disposable copy, confirm that calling `java.util.stream.Stream.of(1).toList()` in Core production code fails compilation, then remove that call. In each project add a temporary record with a main method under src/test/java in the module's exported package. Run `mvn clean package` there, check the record under target/test-classes for major 65, run it with `java -ea -cp target/test-classes` and its fully qualified name, and confirm `jar tf` excludes it from the production JAR.

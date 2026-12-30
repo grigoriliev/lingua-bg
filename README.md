@@ -9,6 +9,7 @@ Install the compatible Simplicity snapshot, then run `mvn clean verify` at the r
 
 - [Architecture and history](ARCHITECTURE.md) explains the module split, exported APIs, formats and known limits.
 - [Interchange developer guide](lingua-bg-interchange/DEVELOPER_GUIDE.md) shows how to stream, filter and write records in Java.
+- [Extraction provenance](lingua-bg-interchange/README.md#extraction-provenance) shows how Java callers can trace selected payloads and output ranges in a separate JSON Lines report.
 - [Dictionary lookup](openspec/specs/dictionary-lookup/spec.md) and [RDF label auditing](openspec/specs/rdf-label-audit/spec.md) describe selected observable behavior.
 - [Agent instructions](AGENTS.md) cover the OpenSpec workflow for future changes.
 

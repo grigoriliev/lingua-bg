@@ -151,3 +151,61 @@ null
 
 See the [JSON rules and archive example](README.md#json-and-json-lines)
 for limits, error categories and writing a single array across members.
+
+## Trace an extraction
+
+With the same `cp` and working directory, save this as `target/Trace.java`.
+Keep the source unchanged. The two fresh output files must be independent.
+Enable RECORDS only if you can retain ordering and positions.
+
+```java
+import eu.ideya.lingua.bg.interchange.ContainerOptions;
+import eu.ideya.lingua.bg.interchange.Extraction;
+import eu.ideya.lingua.bg.interchange.ExtractionDeclaration;
+import eu.ideya.lingua.bg.interchange.ExtractionRequest;
+import eu.ideya.lingua.bg.interchange.ResourceSource;
+import eu.ideya.lingua.bg.interchange.TextFormats;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+class Trace {
+	public static void main(String[] args) throws IOException {
+		var source = new ResourceSource(Path.of("target/in.txt"));
+		var text = new ExtractionRequest.Codec<>(TextFormats.TEXT);
+		var request = new ExtractionRequest<>(
+			source, ContainerOptions.DEFAULT, text, text,
+			new ExtractionDeclaration("demo", "repeat"), ExtractionRequest.Mode.RECORDS
+		);
+		try(var data = Files.newOutputStream(Path.of("target/out.txt"));
+			var report = Files.newOutputStream(Path.of("target/report.jsonl"))) {
+			var run = Extraction.run(request, (word, emit) -> {
+				if(word.isEmpty()) return;
+				emit.accept(word);
+				emit.accept(word);
+			}, data, report);
+			System.out.println(run.completed() + " " + run.filtered() + " " + run.accepted());
+		}
+	}
+}
+```
+
+```sh
+printf '\nѝ\n' > target/in.txt
+java -cp "$cp" target/Trace.java
+cat target/out.txt
+```
+
+Expected output
+
+```text
+2 1 2
+ѝ
+ѝ
+```
+
+In `target/report.jsonl`, the two record events have
+`(firstOutput, outputCount)` pairs `(null, 0)` and `(1, 2)`. Run IDs and
+times vary. Check the [version 1 rules](README.md#extraction-provenance)
+and both file closes before using the results. Omit the trace detail by
+using the four-argument request constructor with format keys.
