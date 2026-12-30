@@ -112,3 +112,42 @@ accepts iterables won't appear in `streamingWriter`.
   entire visit succeeds. Earlier bytes can survive a failure. For all-or-nothing
   file output, write to a temporary file and publish it only after successful
   completion and close. You own flushing and closing streams you supply.
+
+## Stream a JSON array to JSON Lines
+
+Use the build and `cp` variable above from the Interchange directory. Save
+this as `target/Lines.java`. Choose array-element mode when each direct element
+is a separate record. The default treats the whole array as one record.
+
+```java
+import eu.ideya.lingua.bg.interchange.JsonFormatOptions;
+import eu.ideya.lingua.bg.interchange.JsonFormats;
+import eu.ideya.lingua.bg.interchange.RecordPipeline;
+import java.io.IOException;
+
+class Lines {
+	public static void main(String[] args) throws IOException {
+		var options = new JsonFormatOptions(JsonFormatOptions.Mode.ARRAY_ELEMENTS, 8 << 20, 128);
+		var formats = JsonFormats.registry(options);
+		var array = formats.reader(JsonFormats.JSON).orElseThrow();
+		var lines = formats.streamingWriter(JsonFormats.JSONL).orElseThrow();
+		RecordPipeline.run(emit -> array.read(System.in, emit), lines, System.out);
+		System.out.flush();
+	}
+}
+```
+
+```sh
+printf '[{"form":"ѝ","score":1.2300},null,["и","и"]]' | java -cp "$cp" target/Lines.java
+```
+
+The nested array stays on one line and the score keeps its trailing zeros.
+
+```text
+{"form":"ѝ","score":1.2300}
+null
+["и","и"]
+```
+
+See the [JSON rules and archive example](README.md#json-and-json-lines)
+for limits, error categories and writing a single array across members.

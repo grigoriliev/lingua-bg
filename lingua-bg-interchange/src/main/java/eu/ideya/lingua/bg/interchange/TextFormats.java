@@ -46,17 +46,22 @@ public final class TextFormats {
 
 	/** @return a registry applying the supplied settings independently on each call */
 	public static ResourceRegistry registry(TextFormatOptions options) {
+		var builder = ResourceRegistry.builder();
+		register(builder, options);
+		return builder.build();
+	}
+
+	static void register(ResourceRegistry.Builder builder, TextFormatOptions options) {
 		Objects.requireNonNull(options);
 		StreamingResourceWriter<String> text = output ->
 			new TextRecordWriter<>(TEXT, options, output, List::of);
-		var builder = ResourceRegistry.builder()
+		builder
 			.registerReader(TEXT, (input, sink) ->
 				new TextRecordReader(TEXT, options, row -> sink.accept(row.getFirst()))
 					.read(input))
 			.registerWriter(TEXT, text);
 		registerTable(builder, TSV, options);
 		registerTable(builder, CSV, options);
-		return builder.build();
 	}
 
 	private static void registerTable(

@@ -16,7 +16,7 @@ VERIFIED — Read the [Core descriptor](lingua-bg-core/src/main/java/module-info
 | --- | --- | --- |
 | eu.ideya.lingua.bg.core | eu.ideya:simplicity:0.1.0-SNAPSHOT | Requires Simplicity. Exports dictionary, grammar, tag and I18n APIs. Does not export core.util. |
 | eu.ideya.lingua.bg.audit | Core 0.1.0-SNAPSHOT, Commons CLI 1.11.0, apache-jena 6.4.0 (POM) | Requires CLI, Jena ARQ/Core, Commons Compress/Lang3 and Simplicity. No requires on Core. Neither audit.rdf nor audit.internal is exported. |
-| eu.ideya.lingua.bg.interchange | Commons CLI 1.11.0, Commons Compress 1.28.0, XZ 1.12 | Requires all three. Exports record contracts, local resource access, the registry and the CLI entry point. |
+| eu.ideya.lingua.bg.interchange | Commons CLI 1.11.0, Commons Compress 1.28.0, XZ 1.12, Gson 2.15.0 | Requires all four. Exports record contracts, local resource access, the registry and the CLI entry point. |
 
 VERIFIED — Audit uses Simplicity's StreamUtils through the Maven dependency graph. Core supplies a transitive Maven dependency even though Audit imports no Core classes. Changing either POM can therefore break the other build. No DI container, reflective registration, service-provider declarations, explicit annotation processors, native bindings, database or server in project sources. Application diagnostics use console streams and stack traces. Third-party libraries can log separately.
 
@@ -43,7 +43,9 @@ VERIFIED — Consult BgDictionary and BTBUtils before interchanging data.
 
 ## Exchanging records
 
-VERIFIED — [Interchange](lingua-bg-interchange/README.md) runs on Java 21 independently of Core and Audit. Applications register readers and writers by exact format identifier and record class. Each registry snapshot lists the available directions in identifier order. `TextFormats.registry()` supplies the packaged CLI and Java callers with `csv`, `text` and `tsv` in both directions. Custom builders start empty.
+VERIFIED — [Interchange](lingua-bg-interchange/README.md) runs on Java 21 independently of Core and Audit. Applications register readers and writers by exact format identifier and record class. Each registry snapshot lists the available directions in identifier order. `BuiltInFormats.registry()` supplies the packaged CLI and Java callers with all five formats in both directions. `TextFormats.registry()` retains CSV, text and TSV. `JsonFormats.registry()` provides JSON and JSON Lines. Custom builders start empty.
+
+JSON handlers frame bounded UTF-8 records and use Gson internally for strict token parsing and generation. Immutable `JsonValue` trees preserve number spelling, object order and explicit nulls. A document is one record by default. JSON Lines and explicit array-element mode process one record at a time. Document output waits for finish, while array output defers only the closing bracket after the first element. See the [JSON rules](lingua-bg-interchange/README.md#json-and-json-lines).
 
 Text records are strings. CSV and TSV share immutable positional `DelimitedRow` values. Each reader scans bytes, counts original syntax and decodes completed fields as strict UTF-8. Writers buffer one encoded record, including CSV escape expansion, before writing it and LF. `TextFormatOptions` controls initial marker removal on input and per-record limits in both directions. Input numbering restarts per payload. Output numbering spans a writer session and counts each emitted record. The visitor can pair a `RecordFormatException` with its `ResourceLocation`.
 

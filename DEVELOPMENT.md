@@ -129,7 +129,7 @@ Duplicate diagnostics are expected. Successful assertions produce no summary. Th
 
 ### Interchange smoke checks
 
-Run the [Interchange launch examples](lingua-bg-interchange/README.md) with the full Maven runtime path, including Commons Compress, XZ, Commons IO, Codec and Lang alongside Commons CLI. Compare classpath and module-path help, the three `formats` lines (`csv read,write`, `text read,write`, `tsv read,write`) and the XZ inspection and listing. Check status 0 and empty standard error. Compile the example clients in a separate named module and run custom registration, the generated TSV archive example and both transfers in `Transfer.java`. Compare the CSV quoting and the ordered nonempty fields from the two archive members with the documented output. The container tests generate synthetic files in temporary directories, including ZIP capacity cases above 64 MiB.
+Run the [Interchange launch examples](lingua-bg-interchange/README.md) with the full Maven runtime path, including Commons Compress, XZ, Commons IO, Codec, Lang, Commons CLI, Gson 2.15.0 and Error Prone annotations. Compare classpath and module-path help, the five `formats` lines (`csv read,write`, `json read,write`, `jsonl read,write`, `text read,write`, `tsv read,write`) and the XZ inspection and listing. Check status 0 and empty standard error. Compile the example clients in a separate named module and run custom registration, the generated TSV archive example and both transfers in `Transfer.java`. Run `Combine.java` and check for `["и","ѝ","и"]` without a newline. Run the developer guide JSON example on JDK 21. Compare the CSV quoting and the ordered nonempty fields from the two archive members with the documented output. The container tests generate synthetic files in temporary directories, including ZIP capacity cases above 64 MiB.
 
 Check incremental delivery in a separate JVM after compiling the tests.
 The producer emits 100000 distinct strings of at least 1024 ASCII characters.
@@ -139,6 +139,19 @@ The destination verifies the order, discards each string and prints `100000`.
 mvn -f lingua-bg-interchange/pom.xml test-compile
 dir=lingua-bg-interchange/target
 java -Xmx16m -cp "$dir/test-classes:$dir/classes" eu.ideya.lingua.bg.interchange.PipelineHeapCheck
+```
+
+### JSON streaming heap check
+
+With JDK 21, run from the root. The probe generates over 31 MiB each of
+JSON Lines and array input, checks for output before each subsequent record
+and discards the bytes. Expect two lines of `32000`. Document mode instead
+buffers the complete bounded document, including its decoded value tree.
+
+```sh
+mvn -f lingua-bg-interchange/pom.xml test-compile dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt
+dir=lingua-bg-interchange/target
+java -Xmx16m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.lingua.bg.interchange.JsonHeapCheck
 ```
 
 ### Checking compiler settings

@@ -12,11 +12,19 @@ mvn -f lingua-bg-interchange/pom.xml dependency:build-classpath -DincludeScope=r
 path="$jar:$(cat lingua-bg-interchange/target/cp.txt)"
 ```
 
-The examples use a Unix shell. Include every runtime dependency on both launch paths.
+The examples use a Unix shell. Include every runtime dependency on both launch paths, including Gson 2.15.0
+and its Error Prone annotations dependency. Regenerate `cp.txt` after upgrading.
 
 ## Read and write built-in formats
 
-Use `TextFormats.registry()` to get readers and writers for all three typed keys.
+Use `BuiltInFormats.registry()` for all five formats or pass both
+`TextFormatOptions` and `JsonFormatOptions` to configure the families.
+`JsonFormats.registry()` provides [JSON and JSON Lines](#json-and-json-lines).
+All five keys support readers, iterable writers and session writers.
+
+### Text, CSV and TSV
+
+Use `TextFormats.registry()` for just these three typed keys.
 The handlers preserve duplicates, whitespace and Unicode spelling, including
 combining stress marks. They apply strict UTF-8. Invalid bytes and unpaired
 surrogates fail. Readers accept LF, CRLF, bare CR and an unterminated last
@@ -186,7 +194,7 @@ error can leave partial output, so treat results as incomplete until success.
 Save the following files under `example/`. This client defines its own record and
 uses a single byte per record. Its registry is local to the application.
 `ResourceRegistry.builder()` still starts empty. Copy individual handlers from
-`TextFormats.registry()` to combine built-ins with custom registrations.
+`BuiltInFormats.registry()` to combine built-ins with custom registrations.
 
 `example/module-info.java`
 
@@ -284,10 +292,12 @@ java --module-path "$path" -m "$module/$module.LinguaBGInterchange" formats
 Both commands exit with status 0 and leave standard error empty. `--help`
 prints usage. `formats` lists one identifier per line in sorted order followed
 by a space and `read`, `write` or `read,write`. **Breaking change** for scripts
-that expected empty output. Packaged discovery now prints these three lines.
+that expected three lines. Packaged discovery now prints these five lines.
 
 ```text
 csv read,write
+json read,write
+jsonl read,write
 text read,write
 tsv read,write
 ```
@@ -362,3 +372,91 @@ as needed. Only `list` accepts `--member NAME`. For example, use
 Empty archives yield no inventory lines. Check the exit status before
 using the output. Processing errors exit 1 with a diagnostic on standard
 error and may leave previously emitted lines on standard output.
+
+## JSON and JSON Lines
+
+Both formats use immutable `JsonValue` records for objects (`ObjectValue.members()`
+in insertion order), arrays (`ArrayValue.elements()` including duplicates),
+strings, booleans and numbers. `NullValue.INSTANCE` differs from an absent key.
+`NumberValue.token()` preserves spelling, including negative zero and exponents,
+up to 512 ASCII characters. Constructors reject Java nulls, invalid number
+tokens and unpaired surrogates. No case folding or Unicode normalization occurs.
+
+Use strict UTF-8 without a leading marker. U+FEFF inside strings is data.
+Malformed encoding and unpaired surrogates raise `ENCODING`. Invalid JSON
+(including comments, invalid escapes and duplicate decoded names) raises
+`SYNTAX`. Exceeding a byte, depth or number limit raises `LIMIT`.
+Output uses compact UTF-8 and may change escape spelling.
+
+| Key and mode | Input record | Empty sequence |
+| --- | --- | --- |
+| `JsonFormats.JSON`, default `DOCUMENT` | One root including scalars or a whole array, validated through EOF | Invalid |
+| `JsonFormats.JSON`, `ARRAY_ELEMENTS` | Each direct element of a required top-level array, delivered at comma or closing bracket | `[]` |
+| `JsonFormats.JSONL`, either mode | One value per LF or CRLF line, final terminator optional | Empty stream |
+
+Blank lines, bare CR separators and multiple roots per line fail. Input errors
+identify the document (1), physical line or element, starting over per payload.
+Errors after a complete array use the next expected element position.
+
+`JsonFormatOptions.DEFAULT` allows 8,388,608 bytes and 128 nested arrays or
+objects per record. Set a positive byte limit and depth from 1 to 256.
+Scalars have depth zero. Count syntax, escapes and surrounding whitespace.
+Exclude line endings in JSON Lines and the outer array, commas between records
+and whitespace outside that array in element mode. Whitespace between a
+separator and a value counts. On output the limits apply after escaping.
+
+Iterable and streaming writers validate each record before writing its
+separator or bytes. Document sessions hold one value until finish and add no
+newline. Empty finish or a second acceptance raises `UNREPRESENTABLE` at
+position 1 or 2 with no output. Array sessions write `[` with the first
+record, then comma and value for each later record. Finish writes `]` or the
+entire empty array. JSON Lines writes a value and LF on each acceptance.
+Closing alone never completes output. Only successful return of the entire
+pipeline signals completion. On failure discard partial output. Callers own
+final flushing and closing.
+
+### Combine gzipped JSON Lines members into one array
+
+Use the [example module descriptor](#register-a-format-in-a-java-application)
+and save this as `example/Combine.java`. Every selected member contains JSON
+Lines. A single output session spans the visit. For large inputs, each line
+must fit the limits, while the combined array can exceed them.
+
+```java
+package example;
+
+import eu.ideya.lingua.bg.interchange.ContainerOptions;
+import eu.ideya.lingua.bg.interchange.JsonFormatOptions;
+import eu.ideya.lingua.bg.interchange.JsonFormats;
+import eu.ideya.lingua.bg.interchange.JsonValue;
+import eu.ideya.lingua.bg.interchange.RecordPipeline;
+import eu.ideya.lingua.bg.interchange.RecordProducer;
+import eu.ideya.lingua.bg.interchange.ResourceSource;
+import java.io.IOException;
+import java.nio.file.Path;
+
+public class Combine {
+	public static void main(String[] args) throws IOException {
+		var options = new JsonFormatOptions(JsonFormatOptions.Mode.ARRAY_ELEMENTS, 8 << 20, 128);
+		var formats = JsonFormats.registry(options);
+		var lines = formats.reader(JsonFormats.JSONL).orElseThrow();
+		var array = formats.streamingWriter(JsonFormats.JSON).orElseThrow();
+		var source = new ResourceSource(Path.of(args[0]));
+		RecordProducer<JsonValue> records = emit -> source.visit(
+			ContainerOptions.DEFAULT, (where, bytes) -> lines.read(bytes, emit)
+		);
+		RecordPipeline.run(records, array, System.out);
+		System.out.flush();
+	}
+}
+```
+
+```sh
+printf '"и"\n"ѝ"' | gzip -c > example/a.gz
+printf '"и"\n' | gzip -c > example/b.gz
+jar --create --no-manifest --file example/data-json.zip -C example a.gz -C example b.gz
+javac --module-path "$path" -d example/out example/*.java
+java --module-path "$path:example/out" -m example/example.Combine example/data-json.zip
+```
+
+Expect `["и","ѝ","и"]` with no trailing newline.

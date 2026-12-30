@@ -4,7 +4,7 @@ import java.io.IOException;
 
 /** A built-in codec failure. The diagnostic omits record contents. */
 public final class RecordFormatException extends IOException {
-	/** Invalid UTF-8 or UTF-16, malformed CSV, unsupported field content or a record limit. */
+	/** Invalid UTF-8 or UTF-16, malformed syntax, unrepresentable output or a record limit. */
 	public enum Reason { ENCODING, SYNTAX, UNREPRESENTABLE, LIMIT }
 
 	private final String formatId;

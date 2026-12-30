@@ -4,6 +4,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import eu.ideya.lingua.bg.interchange.BuiltInFormats;
 import eu.ideya.lingua.bg.interchange.ResourceFormat;
 import eu.ideya.lingua.bg.interchange.ResourceReader;
 import eu.ideya.lingua.bg.interchange.ResourceRegistry;
@@ -18,12 +19,23 @@ class CommandRunnerTest {
 		assertSuccess(ResourceRegistry.builder().build(), "--help", """
 			Usage: LinguaBGInterchange --help | formats | (inspect | list) --input PATH [options]
 			formats  List format identifiers and supported directions (read,write).
-			Packaged Java readers and writers support csv, text and tsv.
+			Packaged Java readers and writers support csv, json, jsonl, text and tsv.
 			inspect  Show outer layers through the first archive or payload only.
 			list     List payloads in order. Repeat --member NAME for exact nested selection.
 			Options  --outer auto|plain|gzip|bzip2|xz|zip|tar
 			         --max-depth N (8, maximum 64) --max-entries N (100000)
 			         --max-bytes N (8589934592). Limits are positive and shared.
+			""");
+	}
+
+	@Test
+	void builtInRegistry() {
+		assertSuccess(BuiltInFormats.registry(), "formats", """
+			csv read,write
+			json read,write
+			jsonl read,write
+			text read,write
+			tsv read,write
 			""");
 	}
 
