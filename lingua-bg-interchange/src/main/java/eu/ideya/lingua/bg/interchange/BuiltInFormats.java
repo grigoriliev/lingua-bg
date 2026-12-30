@@ -1,6 +1,6 @@
 package eu.ideya.lingua.bg.interchange;
 
-/** The combined text, delimited and JSON formats available in packaged discovery. */
+/** The combined text, delimited, CoNLL-U and JSON formats available in packaged discovery. */
 public final class BuiltInFormats {
 	private BuiltInFormats() {}
 
@@ -13,6 +13,7 @@ public final class BuiltInFormats {
 	public static ResourceRegistry registry(TextFormatOptions text, JsonFormatOptions json) {
 		var builder = ResourceRegistry.builder();
 		TextFormats.register(builder, text);
+		ConlluFormats.register(builder, text);
 		JsonFormats.register(builder, json);
 		return builder.build();
 	}

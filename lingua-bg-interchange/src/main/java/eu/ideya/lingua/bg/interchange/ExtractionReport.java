@@ -68,7 +68,9 @@ final class ExtractionReport implements AutoCloseable {
 		} else {
 			var text = codec.text();
 			fields.add("maxRecordBytes", text.maxRecordBytes());
-			if(!format.equals("text")) fields.add("maxFields", text.maxFields());
+			if(format.equals("csv") || format.equals("tsv")) {
+				fields.add("maxFields", text.maxFields());
+			}
 			if(input) fields.add("stripInitialBom", text.stripInitialBom());
 		}
 		return fields.build();

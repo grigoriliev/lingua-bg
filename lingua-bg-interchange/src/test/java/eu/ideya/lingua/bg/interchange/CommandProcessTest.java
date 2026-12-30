@@ -19,6 +19,7 @@ class CommandProcessTest {
 	@Test
 	void packagedFormats() throws Exception {
 		String lines = """
+			conllu read,write
 			csv read,write
 			json read,write
 			jsonl read,write
@@ -35,7 +36,7 @@ class CommandProcessTest {
 			       extract --profile PROFILE --input INPUT --output DATA --report REPORT [--records]
 			extract  Project a local resource to JSON Lines with a separate report.
 			formats  List format identifiers and supported directions (read,write).
-			Packaged Java readers and writers support csv, json, jsonl, text and tsv.
+			Packaged Java readers and writers support conllu, csv, json, jsonl, text and tsv.
 			inspect  Show outer layers through the first archive or payload only.
 			list     List payloads in order. Repeat --member NAME for exact nested selection.
 			Options  --outer auto|plain|gzip|bzip2|xz|zip|tar

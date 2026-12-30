@@ -17,10 +17,56 @@ and its Error Prone annotations dependency. Regenerate `cp.txt` after upgrading.
 
 ## Read and write built-in formats
 
-Use `BuiltInFormats.registry()` for all five formats or pass both
+Use `BuiltInFormats.registry()` for all six formats or pass both
 `TextFormatOptions` and `JsonFormatOptions` to configure the families.
 `JsonFormats.registry()` provides [JSON and JSON Lines](#json-and-json-lines).
-All five keys support readers, iterable writers and session writers.
+All six keys support readers, iterable writers and session writers.
+
+### CoNLL-U sentences
+
+`ConlluFormats.CONLLU` maps each sentence to a `ConlluSentence`. Its immutable
+`comments()` retains each leading `#`, repeated lines and tabs. Only lines
+starting with `#` before the first row are comments. The ordered `rows()`
+contains `ConlluRow` values with ten literal nonempty tab-separated strings
+in ID, FORM, LEMMA, UPOS, XPOS, FEATS, HEAD, DEPREL, DEPS, MISC order.
+Only FORM, LEMMA and MISC permit ASCII spaces. No quoting, escaping,
+normalization or interpretation of underscores or annotation lists occurs.
+
+The codecs check a structural subset of [UD v2](https://universaldependencies.org/format.html).
+Use `row.kind()` to distinguish these cases. IDs use canonical ASCII decimal
+components without leading zeros. Construction checks ID spelling and overflow.
+
+- `WORD` IDs start at 1 and increase by one. Every sentence requires a word.
+  HEAD may be `_`, `0` or any word ID in the sentence, including a later word.
+- `MULTIWORD_TOKEN` ranges immediately precede their first word, cover at
+  least two existing words and cannot overlap. Only ID, FORM, MISC and
+  optional FEATS `Typo=Yes` may differ from `_`.
+- `EMPTY_NODE` suffixes start at 1 and increase by one at each anchor.
+  Nodes follow their word or use anchor 0 before the first word. HEAD and
+  DEPREL must be `_` and DEPS must be specified.
+
+For example, `0.1, 1-2, 1, 1.1, 2, 3` is valid. Inserting a node between
+`1-2` and `1` fails. Preserve `1.10` after `1.9` as a string.
+Partial annotation is allowed. No tree, vocabulary, feature order or required
+metadata checks run. [CoNLL-U Plus](https://universaldependencies.org/ext-format.html)
+declarations such as `# global.columns =` fail even with ten columns.
+
+Use `ConlluFormats.registry()` alone or pass `TextFormatOptions`.
+Readers accept strict UTF-8 with LF or CRLF and allow EOF after the final
+row. Empty lines separate sentences. Extra empty lines are ignored.
+A bare CR, whitespace-only row, comment-only sentence or initial BOM fails.
+Enable `stripInitialBom` to discard one marker at the start of each payload.
+Writers emit UTF-8 without a BOM and finish each sentence with two LFs.
+
+Each sentence allows 65536 nonempty lines including comments and up to
+`maxRecordBytes` (default 8388608). Count tabs and actual internal line
+endings, excluding a stripped marker, last row terminator and separators.
+`maxFields` and JSON options have no effect. `RecordFormatException`
+reports the one-based sentence per input or output session with `SYNTAX`
+for bad input structure, `UNREPRESENTABLE` for invalid output structure,
+`ENCODING` for invalid Unicode or `LIMIT` for exhausted budgets.
+Validation precedes delivery or emission. A stream failure can leave partial
+output. Callers own closing and flushing.
 
 ### Text, CSV and TSV
 
@@ -292,9 +338,10 @@ java --module-path "$path" -m "$module/$module.LinguaBGInterchange" formats
 Both commands exit with status 0 and leave standard error empty. `--help`
 prints usage. `formats` lists one identifier per line in sorted order followed
 by a space and `read`, `write` or `read,write`. **Breaking change** for scripts
-that expected three lines. Packaged discovery now prints these five lines.
+that expected five lines or the old help text. Discovery now prints six lines.
 
 ```text
+conllu read,write
 csv read,write
 json read,write
 jsonl read,write
@@ -304,7 +351,7 @@ tsv read,write
 
 The CLI supports discovery, inspection, inventory and [profile extraction](#extract-command).
 Invalid usage exits with status 2 and a diagnostic on standard error. Scripts
-comparing help or usage verbatim must account for the new command.
+comparing help or usage verbatim must account for the new command and format.
 
 ## Local containers
 
@@ -536,7 +583,7 @@ decimal integers. Preserve this order and omit inapplicable options.
    Hash the compact ordered JSON array of exact selectors the same way.
    Select-all uses `[]`.
 2. `reader` then `writer` each have `format`, `encoding` (UTF-8), `maxRecordBytes`.
-   For CSV and TSV append `maxFields`. For text, CSV and TSV readers append
+   For CSV and TSV append `maxFields`. For CoNLL-U, text, CSV and TSV readers append
    `stripInitialBom`. For JSON and JSON Lines append `maxDepth`, then for
    JSON alone append `mode`.
 3. `transform` has `id`, nullable `revision` and nullable `settingsSha256`
@@ -583,15 +630,15 @@ No exponents or fractions are allowed for integers.
 | Section | Required | Optional settings and defaults |
 | --- | --- | --- |
 | `container` | none | `outer` defaults to `AUTO` or use `PLAIN`, `GZIP`, `BZIP2`, `XZ`, `ZIP`, `TAR`. `members` is an array of nonempty exact names outermost first, default `[]` for all. `maxDepth` 8, `maxEntries` 100000, `maxBytes` 8589934592 include skipped entries under [container rules](#local-containers). |
-| `input` | `format` | All five formats accept `maxRecordBytes` 8388608. |
-| `text`, `csv`, `tsv` | | `stripInitialBom` false |
+| `input` | `format` | All six formats accept `maxRecordBytes` 8388608. |
+| `conllu`, `text`, `csv`, `tsv` | | `stripInitialBom` false |
 | `csv`, `tsv` | | `header` false, `maxFields` 65536 |
 | `json`, `jsonl` | | `maxDepth` 128. Only `json` accepts `mode`, either `DOCUMENT` (default) or `ARRAY_ELEMENTS`. |
 
 `fields` is a nonempty array. Each object needs a unique nonblank string
 `target` and exactly one selector. Use `"line":true` for text, `index` from 1
 through the effective `maxFields` for positional rows, or a nonempty `column`
-name when `header` is true. JSON and JSON Lines require `path`, an array of
+name when `header` is true. CoNLL-U, JSON and JSON Lines require `path`, an array of
 literal object keys and zero-based integer array indices through 2147483647.
 
 ### Mapping and headers
@@ -659,3 +706,40 @@ key order `schemaVersion`, effective `header` (default false), `fields`.
 Each ordered field encodes `target` then its selector. Traversal and codecs
 enter the separate configuration digest. Resource labels and software revision
 are independent of both digests. The CLI leaves software revision null.
+
+### CoNLL-U profiles
+
+Use `"format":"conllu"` with optional `maxRecordBytes` and `stripInitialBom`
+under the [sentence rules](#conll-u-sentences). Each sentence yields one
+JSON Lines object. The source for `path` has `comments` (an array of strings,
+empty if absent) then `rows` (an array of objects with the ten uppercase
+keys in column order and string values). Row indices include every kind.
+`["rows",0,"LEMMA"]` selects the first row's literal lemma, possibly `_`.
+Use `[]` for the whole sentence, including potentially sensitive comments.
+
+With the absolute runtime path from the build example and fresh destinations,
+run this [extract command](#extract-command). Add `--records` for positions.
+Input numbering restarts per payload. Output numbering spans the run.
+
+```sh
+printf '# sent_id = demo-1\n1\tЧета\tчета\tVERB\t_\tPerson=1\t0\troot\t_\t_\n\n' > demo.conllu
+cat > profile.json <<'JSON'
+{
+  "schemaVersion": 1,
+  "id": "bg-sentences",
+  "version": "1",
+  "resource": {"id": "synthetic"},
+  "input": {"format": "conllu"},
+  "fields": [{"target": "sentence", "path": []}]
+}
+JSON
+java -cp "$path" eu.ideya.lingua.bg.interchange.LinguaBGInterchange \
+  extract --profile profile.json --input demo.conllu --output data.jsonl --report report.jsonl
+```
+
+Expect one payload, one decoded and completed sentence, zero filters and one
+accepted output. The report omits sentence content. Data ends with LF.
+
+```json
+{"sentence":{"comments":["# sent_id = demo-1"],"rows":[{"ID":"1","FORM":"Чета","LEMMA":"чета","UPOS":"VERB","XPOS":"_","FEATS":"Person=1","HEAD":"0","DEPREL":"root","DEPS":"_","MISC":"_"}]}}
+```

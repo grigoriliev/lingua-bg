@@ -258,3 +258,40 @@ The header counts as one filter. Reuse the loaded profile across independent
 runs. Only callers choosing `ExtractionRequest.Mode.RECORDS` in the six-argument
 overload receive individual positions. Its last argument is an optional
 software revision (use `null` if unknown).
+
+## Round-trip annotated sentences
+
+Save this as `Sentences.java` and run `java -cp "$cp" Sentences.java` with
+the classpath above. One callback carries the comments and all rows together.
+See [CoNLL-U sentence rules](README.md#conll-u-sentences) for validation and limits.
+
+```java
+import eu.ideya.lingua.bg.interchange.ConlluFormats;
+import eu.ideya.lingua.bg.interchange.RecordPipeline;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+
+class Sentences {
+	public static void main(String[] args) throws Exception {
+		var registry = ConlluFormats.registry();
+		var reader = registry.reader(ConlluFormats.CONLLU).orElseThrow();
+		var writer = registry.streamingWriter(ConlluFormats.CONLLU).orElseThrow();
+		String text = "# sent_id = demo-1\r\n1\tЧета\tчета\tVERB\t_\tPerson=1\t0\troot\t_\t_";
+		var input = new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8));
+		RecordPipeline.run(sink -> reader.read(input, sink), writer, System.out);
+	}
+}
+```
+
+Expect literal tabs, LF endings and a final empty line.
+
+```text
+# sent_id = demo-1
+1	Чета	чета	VERB	_	Person=1	0	root	_	_
+
+```
+
+For JSON Lines output, use the [Bulgarian sentence profile](README.md#conll-u-profiles)
+with `ResourceProfiles.run` or the [extract CLI](README.md#extract-command).
+The path `["rows",0,"FORM"]` selects `Чета` from this example. Use `[]` to
+keep the comments and every row in one object.

@@ -57,6 +57,7 @@ public final class ResourceProfiles {
 		);
 		var run = new Run(profile, source, data, report, mode, declared);
 		return switch(profile.format) {
+			case "conllu" -> run.execute(ConlluFormats.CONLLU, () -> run::sentence);
 			case "text" -> run.execute(TextFormats.TEXT, () -> run::line);
 			case "csv" -> run.execute(TextFormats.CSV, () -> new Rows(profile));
 			case "tsv" -> run.execute(TextFormats.TSV, () -> new Rows(profile));
@@ -93,6 +94,30 @@ public final class ResourceProfiles {
 			var value = new StringValue(line);
 			for(var field : profile.fields) result.put(field.target(), value);
 			emit.accept(new ObjectValue(result));
+		}
+
+		private static final List<String> COLUMNS = List.of(
+			"ID", "FORM", "LEMMA", "UPOS", "XPOS", "FEATS", "HEAD", "DEPREL", "DEPS", "MISC"
+		);
+
+		private static JsonValue annotation(ConlluRow row) {
+			var fields = row.fields();
+			var result = new LinkedHashMap<String, JsonValue>();
+			for(int i = 0; i < fields.size(); i++) {
+				result.put(COLUMNS.get(i), new StringValue(fields.get(i)));
+			}
+			return new ObjectValue(result);
+		}
+
+		void sentence(
+			ConlluSentence sentence, RecordConsumer<? super JsonValue> emit
+		) throws IOException {
+			var view = new LinkedHashMap<String, JsonValue>();
+			var comments = sentence.comments().stream().<JsonValue>map(StringValue::new);
+			view.put("comments", new ArrayValue(comments.toList()));
+			var rows = sentence.rows().stream().map(Run::annotation).toList();
+			view.put("rows", new ArrayValue(rows));
+			json(new ObjectValue(view), emit);
 		}
 
 		void json(JsonValue record, RecordConsumer<? super JsonValue> emit) throws IOException {

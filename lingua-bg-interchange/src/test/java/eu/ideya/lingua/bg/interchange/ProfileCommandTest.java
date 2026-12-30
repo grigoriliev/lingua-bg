@@ -110,13 +110,19 @@ class ProfileCommandTest extends ExtractionFixture {
 
 	@Test
 	void sameResultsAsJava() throws IOException {
+		compareWithJava();
+	}
+
+	private void compareWithJava() throws IOException {
 		for(var mode : Mode.values()) {
 			data.reset();
 			report.reset();
 			output = dir.resolve(mode + ".data");
 			events = dir.resolve(mode + ".report");
 			var source = new ResourceSource(input);
-			var result = ResourceProfiles.run(load(example()), source, data, report, mode, null);
+			var result = ResourceProfiles.run(
+				load(Files.readString(profile)), source, data, report, mode, null
+			);
 			invoke(0, command() + (mode == Mode.RECORDS ? " --records" : ""));
 			assertArrayEquals(data.toByteArray(), Files.readAllBytes(output));
 			var cli = ReportCheck.parse(Files.readString(events));
@@ -125,6 +131,52 @@ class ProfileCommandTest extends ExtractionFixture {
 			assertNotEquals(result.runId().toString(), start.get("runId").getAsString());
 			assertEquals(result.configSha256(), start.get("configSha256").getAsString());
 			assertEquals(events().getLast().get("totals"), cli.getLast().get("totals"));
+		}
+	}
+
+	@Test
+	void sentenceOptionsBeforeMissingInput() throws IOException {
+		Files.delete(input);
+		for(String bad : List.of(
+			"\"maxFields\":10", "\"header\":false", "\"maxDepth\":2", "\"mode\":\"DOCUMENT\"",
+			"\"maxRecordBytes\":0", "\"maxRecordBytes\":8388609", "\"maxRecordBytes\":1.2",
+			"\"private\":false", "\"stripInitialBom\":1"
+		)) {
+			String invalid = ConlluProfileTest.FULL.replace("\"conllu\"", "\"conllu\"," + bad);
+			Files.writeString(profile, invalid);
+			invoke(2, command());
+			assertTrue(Files.notExists(output));
+			assertTrue(Files.notExists(events));
+		}
+	}
+
+	@Test
+	void plainSentences() throws IOException {
+		Files.writeString(profile, ConlluProfileTest.SELECT);
+		Files.writeString(input, ConlluCodecTest.WORD.replace("ѝ", "език"));
+		compareWithJava();
+		assertEquals("{\"first\":\"език\",\"notes\":[]}\n", data.text());
+	}
+
+	@Test
+	void archivedSentences() throws IOException {
+		Files.writeString(profile, ConlluProfileTest.SELECT);
+		var first = member(ConlluCodecTest.BLOCK);
+		Files.write(input, ArchiveTest.tar(first, member(ConlluCodecTest.WORD)));
+		compareWithJava();
+		assertEquals(2, data.text().lines().count());
+		Files.write(input, ArchiveTest.tar(first, member(ConlluCodecTest.BLOCK + "private")));
+		for(var mode : Mode.values()) {
+			output = dir.resolve("failed-" + mode);
+			events = dir.resolve("trace-" + mode);
+			invoke(1, command() + (mode == Mode.RECORDS ? " --records" : ""));
+			assertTrue(Files.notExists(output));
+			String trace = Files.readString(events);
+			assertFalse(trace.contains("private"));
+			var end = ReportCheck.parse(trace).getLast();
+			assertEquals("READ", end.get("stage").getAsString());
+			assertEquals("SYNTAX", end.get("reason").getAsString());
+			assertEquals(2, end.getAsJsonObject("totals").get("accepted").getAsInt());
 		}
 	}
 }

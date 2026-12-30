@@ -27,8 +27,15 @@ class BuiltInFormatsTest {
 		assertEquals(List.of("text"), ids(custom));
 		assertEquals(List.of("csv", "text", "tsv"), ids(TextFormats.registry()));
 		assertEquals(List.of("json", "jsonl"), ids(JsonFormats.registry()));
-		assertEquals(List.of("csv", "json", "jsonl", "text", "tsv"), ids(combined));
+		assertEquals(List.of("conllu"), ids(ConlluFormats.registry()));
+		var all = List.of("conllu", "csv", "json", "jsonl", "text", "tsv");
+		assertEquals(all, ids(combined));
+		var wrong = new ResourceFormat<>("conllu", DelimitedRow.class);
+		assertTrue(combined.reader(wrong).isEmpty());
+		assertTrue(combined.writer(wrong).isEmpty());
+		assertTrue(combined.streamingWriter(wrong).isEmpty());
 		var keys = List.of(
+			ConlluFormats.CONLLU,
 			TextFormats.CSV, TextFormats.TEXT, TextFormats.TSV, JsonFormats.JSON, JsonFormats.JSONL
 		);
 		for(var key : keys) {

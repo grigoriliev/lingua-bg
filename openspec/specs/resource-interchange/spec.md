@@ -48,16 +48,17 @@ The registry SHALL resolve readers and writers independently by exact format ide
 - **THEN** registration fails with `IllegalArgumentException` and the existing registrations are unchanged
 
 ### Requirement: Built-in record registry
-The Java API SHALL expose typed keys and a combined immutable registry for `text` (String), `csv` and `tsv` (DelimitedRow), and `json` and `jsonl` (JsonValue). Each SHALL support reading, iterable writing and session writing under the existing exact lookup rules. Text-only registries SHALL retain their three formats. Custom builders SHALL start empty.
+The Java API SHALL expose typed keys and a combined immutable registry for `conllu` (ConlluSentence), `text` (String), `csv` and `tsv` (DelimitedRow), and `json` and `jsonl` (JsonValue). Each SHALL support reading, iterable writing and session writing under the existing exact lookup rules. Text-only registries SHALL retain their three formats. Custom builders SHALL start empty.
 
 #### Scenario: Java lookup
-- **WHEN** a named Java client resolves the five combined built-in keys
+- **WHEN** a named Java client resolves the six combined built-in keys
 - **THEN** each key resolves a reader, a writer and a streaming writer and a lookup for `tsv` with String as the record class is empty
 
 #### Scenario: Registry scope
-- **WHEN** a caller compares the original text factory, the JSON factory and the combined factory
-- **THEN** their identifier sets are respectively `csv, text, tsv`, `json, jsonl` and `csv, json, jsonl, text, tsv`
+- **WHEN** a caller compares the original text factory, the JSON factory, the CoNLL-U factory and the combined factory
+- **THEN** their identifier sets are respectively `csv, text, tsv`, `json, jsonl`, `conllu` and `conllu, csv, json, jsonl, text, tsv`
 - **AND** a streaming lookup for `json` using String as its record class is empty
+- **AND** lookup of `conllu` with DelimitedRow returns no reader or writer
 
 #### Scenario: Custom registry isolation
 - **WHEN** a client creates an empty registry and then registers its own `text` handler on a fresh builder
@@ -70,7 +71,7 @@ The `LinguaBGInterchange` entry point SHALL support `--help`, `formats`, `inspec
 - **WHEN** the user supplies only `--help`
 - **THEN** standard output describes usage, record format discovery, container inspection, listing, member selection, limits and profile-driven extraction without advertising general conversion
 - **AND** help shows `extract --profile PROFILE --input INPUT --output DATA --report REPORT [--records]`
-- **AND** help names the five packaged formats
+- **AND** help names the six packaged formats including `conllu`
 
 #### Scenario: Empty installation
 - **WHEN** a caller runs `formats` with an explicitly supplied empty registry
@@ -78,7 +79,7 @@ The `LinguaBGInterchange` entry point SHALL support `--help`, `formats`, `inspec
 
 #### Scenario: Packaged formats
 - **WHEN** the user runs `formats` with the packaged registry
-- **THEN** standard output contains exactly five newline-terminated lines in order, `csv read,write`, `json read,write`, `jsonl read,write`, `text read,write` and `tsv read,write`
+- **THEN** standard output contains exactly six newline-terminated lines in order, `conllu read,write`, `csv read,write`, `json read,write`, `jsonl read,write`, `text read,write` and `tsv read,write`
 - **AND** no compression or archive types appear
 
 #### Scenario: Listing registered capabilities
@@ -107,7 +108,7 @@ The Java registry SHALL expose typed lookup of writers that support output sessi
 
 #### Scenario: Discovery compatibility
 - **WHEN** a client compares the built-in registry descriptors and the packaged `formats` listing after session support is enabled
-- **THEN** CSV, JSON, JSON Lines, text and TSV advertise only read and write support in identifier order without a separate session direction or container entries
+- **THEN** CoNLL-U, CSV, JSON, JSON Lines, text and TSV advertise only read and write support in identifier order without a separate session direction or container entries
 
 ### Requirement: Iterable compatibility for streaming writers
 A streaming writer SHALL also support the existing single-pass iterable operation. Each such call SHALL use one fresh session, preserve encounter order and duplicates, finish only on normal completion and close the session on every exit after opening.
