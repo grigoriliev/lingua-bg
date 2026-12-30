@@ -11,10 +11,94 @@ path="$jar:$(cat lingua-bg-interchange/target/cp.txt)"
 
 The examples use a Unix shell. Include every runtime dependency on both launch paths.
 
+## Read and write built-in formats
+
+Use `TextFormats.registry()` to get readers and writers for all three typed keys.
+The handlers preserve duplicates, whitespace and Unicode spelling, including
+combining stress marks. They apply strict UTF-8. Invalid bytes and unpaired
+surrogates fail. Readers accept LF, CRLF, bare CR and an unterminated last
+record. Empty input yields no records. Each blank line gives one empty string
+or a row with one empty field. Writers append LF to every record.
+
+| Key | Java value | Rules |
+| --- | --- | --- |
+| `TEXT` | `String` | Literal line. Writers reject CR and LF in a value. |
+| `TSV` | `DelimitedRow` | Tabs separate fields. Quotes and backslashes are literal. Writers reject tab, CR and LF in a field. |
+| `CSV` | `DelimitedRow` | Commas separate fields. Writers quote exactly fields containing comma, double quote, CR or LF and double embedded quotes. |
+
+CSV quoting can start only at the beginning of a field. Inside quotes, commas
+and original line endings are data and two double quotes represent one.
+Only a comma, a record boundary or EOF may follow a closing quote.
+`DelimitedRow.fields()` is an immutable list of one or more non-null strings.
+Empty fields, comments, header-like rows and different row widths are preserved.
+
+Readers retain an initial U+FEFF by default. Writers never add one. To strip
+exactly one marker at the beginning of each payload, including before a quoted
+CSV field, use `TextFormats.registry(new TextFormatOptions(true, 8388608, 65536))`.
+Those numbers are the default limits for UTF-8 bytes per logical record and
+fields per row. Set either to a different positive integer as needed. Both
+directions count delimiters, quoting and embedded newlines. The terminator
+and a stripped marker are excluded. Container budgets apply separately.
+
+`RecordFormatException` gives the format ID, one-based logical record number
+and reason without including values. A multiline CSV record counts once.
+Each payload starts at record 1. Keep the location in the visitor for diagnostics.
+
+### Named client reading a TSV archive
+
+Use the module descriptor below and save this class as `example/Table.java`.
+The reader runs once per matching member. Keep the location with each row.
+
+```java
+package example;
+
+import eu.ideya.lingua.bg.interchange.ContainerOptions;
+import eu.ideya.lingua.bg.interchange.ResourceFormat;
+import eu.ideya.lingua.bg.interchange.ResourceSource;
+import eu.ideya.lingua.bg.interchange.TextFormats;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+
+public class Table {
+	public static void main(String[] args) throws IOException {
+		var registry = TextFormats.registry();
+		for(var key : List.of(TextFormats.CSV, TextFormats.TEXT, TextFormats.TSV)) {
+			registry.reader(key).orElseThrow();
+			registry.writer(key).orElseThrow();
+		}
+		if(registry.reader(new ResourceFormat<>("tsv", String.class)).isPresent()) {
+			throw new AssertionError();
+		}
+		var reader = registry.reader(TextFormats.TSV).orElseThrow();
+		var source = new ResourceSource(Path.of(args[0]));
+		var options = new ContainerOptions(
+			ContainerOptions.Mode.AUTO, 8, 100000, 8L << 30, List.of("words.tsv")
+		);
+		source.visit(options, (where, payload) -> reader.read(payload, row -> {
+			var member = where.steps().getLast();
+			System.out.println(member.name() + " " + row.fields());
+		}));
+	}
+}
+```
+
+```sh
+printf 'книга\t001' > example/words.tsv
+jar --create --no-manifest --file example/data.zip -C example words.tsv
+javac --module-path "$path" -d example/out example/*.java
+java --module-path "$path:example/out" -m example/example.Table example/data.zip
+```
+
+Expect `words.tsv [книга, 001]`. To write rows to a caller-owned output stream,
+use `registry.writer(TextFormats.TSV).orElseThrow().write(rows, output)`.
+
 ## Register a format in a Java application
 
 Save the following files under `example/`. This client defines its own record and
 uses a single byte per record. Its registry is local to the application.
+`ResourceRegistry.builder()` still starts empty. Copy individual handlers from
+`TextFormats.registry()` to combine built-ins with custom registrations.
 
 `example/module-info.java`
 
@@ -111,8 +195,17 @@ java --module-path "$path" -m "$module/$module.LinguaBGInterchange" formats
 
 Both commands exit with status 0 and leave standard error empty. `--help`
 prints usage. `formats` lists one identifier per line in sorted order followed
-by a space and `read`, `write` or `read,write`. This release has no built-in
-formats, so successful format discovery produces zero bytes. Invalid usage
+by a space and `read`, `write` or `read,write`. **Breaking change** for scripts
+that expected empty output. Packaged discovery now prints these three lines.
+
+```text
+csv read,write
+text read,write
+tsv read,write
+```
+
+The handlers are available through Java. The CLI provides discovery,
+inspection and inventory only. Invalid usage
 exits with status 2 and prints usage only to standard error.
 
 ## Local containers

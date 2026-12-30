@@ -8,7 +8,7 @@ public final class LinguaBGInterchange {
 
 	/** Run help, formats, inspect or list. See {@code --help} for options. */
 	public static void main(String[] args) {
-		var registry = ResourceRegistry.builder().build();
+		var registry = TextFormats.registry();
 		System.exit(CommandRunner.run(args, registry, System.out, System.err));
 	}
 }

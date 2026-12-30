@@ -30,7 +30,7 @@ public final class CommandRunner {
 		if(args.length == 1 && args[0].startsWith("--") && isHelp(args)) {
 			out.println(USAGE);
 			out.println("formats  List format identifiers and supported directions (read,write).");
-			out.println("This release includes no built-in formats.");
+			out.println("Packaged Java readers and writers support csv, text and tsv.");
 			out.println("inspect  Show outer layers through the first archive or payload only.");
 			out.println(
 				"list     List payloads in order. Repeat --member NAME for exact nested selection."

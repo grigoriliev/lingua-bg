@@ -14,11 +14,11 @@ import org.junit.jupiter.api.Test;
 
 class CommandRunnerTest {
 	@Test
-	void helpExplainsEmptyInstallation() {
+	void helpDescribesPackagedFormats() {
 		assertSuccess(ResourceRegistry.builder().build(), "--help", """
 			Usage: LinguaBGInterchange --help | formats | (inspect | list) --input PATH [options]
 			formats  List format identifiers and supported directions (read,write).
-			This release includes no built-in formats.
+			Packaged Java readers and writers support csv, text and tsv.
 			inspect  Show outer layers through the first archive or payload only.
 			list     List payloads in order. Repeat --member NAME for exact nested selection.
 			Options  --outer auto|plain|gzip|bzip2|xz|zip|tar

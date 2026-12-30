@@ -129,7 +129,7 @@ Duplicate diagnostics are expected. Successful assertions produce no summary. Th
 
 ### Interchange smoke checks
 
-Run the [Interchange launch examples](lingua-bg-interchange/README.md) with the full Maven runtime path, including Commons Compress, XZ, Commons IO, Codec and Lang alongside Commons CLI. Compare classpath and module-path help, empty `formats` output and the XZ inspection and listing. Compile the example client as a separate named module. The container tests generate synthetic files in temporary directories, including ZIP capacity cases above 64 MiB.
+Run the [Interchange launch examples](lingua-bg-interchange/README.md) with the full Maven runtime path, including Commons Compress, XZ, Commons IO, Codec and Lang alongside Commons CLI. Compare classpath and module-path help, the three `formats` lines (`csv read,write`, `text read,write`, `tsv read,write`) and the XZ inspection and listing. Check status 0 and empty standard error. Compile the example clients in a separate named module and run both custom registration and the generated TSV archive example. The container tests generate synthetic files in temporary directories, including ZIP capacity cases above 64 MiB.
 
 ### Checking compiler settings
 

@@ -16,6 +16,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class CommandProcessTest {
+	@Test
+	void packagedFormats() throws Exception {
+		String lines = "csv read,write\ntext read,write\ntsv read,write\n";
+		check("formats", 0, lines.replace("\n", System.lineSeparator()), "");
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = {
 		"", "--unknown", "--hel", "-help", "--help=value", "convert", "formats extra",

@@ -43,7 +43,9 @@ VERIFIED — Consult BgDictionary and BTBUtils before interchanging data.
 
 ## Exchanging records
 
-VERIFIED — [Interchange](lingua-bg-interchange/README.md) runs on Java 21 independently of Core and Audit. Applications register readers and writers by exact format identifier and record class. Each registry snapshot lists the available directions in identifier order. The packaged CLI starts with an empty registry, so `formats` succeeds without printing any lines.
+VERIFIED — [Interchange](lingua-bg-interchange/README.md) runs on Java 21 independently of Core and Audit. Applications register readers and writers by exact format identifier and record class. Each registry snapshot lists the available directions in identifier order. `TextFormats.registry()` supplies the packaged CLI and Java callers with `csv`, `text` and `tsv` in both directions. Custom builders start empty.
+
+Text records are strings. CSV and TSV share immutable positional `DelimitedRow` values. Each reader scans bytes, counts original syntax and decodes completed fields as strict UTF-8. Writers buffer one encoded record, including CSV escape expansion, before writing it and LF. `TextFormatOptions` controls initial marker removal on input and per-record limits in both directions. These counters and logical record numbers reset for each payload. The visitor can pair a `RecordFormatException` with its `ResourceLocation`.
 
 `ResourceSource` opens a local file per operation. `inspect` follows compression through the first archive or payload. `list` uses the same depth-first traversal as Java visitors. The traversal owns its streams and lends a scoped view to each visitor. Limits and embedded ZIP capacity belong to one operation. TAR is sequential. Root ZIPs use the file channel, and embedded ZIPs use bounded memory for seekable metadata checks. Containers add no record registrations.
 
