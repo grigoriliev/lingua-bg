@@ -1,0 +1,4 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+<urn:book> rdfs:label "книга"@bg, "book"@en, "plain" .
+<urn:two> rdfs:label "две"@bg .
+<urn:book> rdfs:comment "коментар"@bg .

@@ -55,12 +55,22 @@ suite and update the documentation and affected specification. See the
 [fixture notes](lingua-bg-core/src/test/resources/README.md) before replacing
 any baseline data.
 
+## Audit characterization tests
+
+Run `mvn -pl lingua-bg-audit -am test` on JDK 25. Check the Surefire summaries
+for AuditCallerTest and AuditCliTest. Audit fails verification if no tests run
+or an assertion fails. Maven supplies the reactor Core and runtime dependencies.
+The tests compile an external Java caller and launch the CLI in separate JVMs
+on the classpath and module path. They need no external data. Review the
+[fixture notes](lingua-bg-audit/src/test/resources/README.md) before changing
+an expected result. Repeat the packaged checks below after verification.
+
 ## Smoke checks
 
 VERIFIED — The Core checks exercise both the classpath and module path. For changes to exports or dependencies, also check named module compilation and downstream access. Run from the root after the builds.
 
 ```sh
-mvn -f lingua-bg-audit/pom.xml dependency:build-classpath -Dmdep.outputFile=target/cp.txt
+mvn -f lingua-bg-audit/pom.xml dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt
 cp_file=lingua-bg-audit/target/cp.txt
 cat > lingua-bg-audit/target/sample.ttl <<'TTL'
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -125,7 +135,7 @@ done
 
 Core supplies its own bundle resolver to Simplicity. All runs should load the root labels after switching to bg_BG without opening the resource package.
 
-Duplicate diagnostics are expected. Successful assertions produce no summary. These manual checks exercise packaged consumers separately from the Core JUnit Jupiter suite. Core runs the self-contained tests on JDK 25 during Maven test and fails if none are discovered. Audit still has an empty test phase.
+Duplicate diagnostics are expected. Successful assertions produce no summary. These manual checks exercise packaged consumers separately from the Core JUnit Jupiter suite. Core runs the self-contained tests on JDK 25 during Maven test and fails if none are discovered.
 
 ### Interchange smoke checks
 

@@ -1,0 +1,7 @@
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix ex: <https://example.org/bg/> .
+ex:book rdfs:label "кни́га"@bg .
+ex:water rdfs:label "вода́"@bg .
+ex:wool rdfs:label "въ́лна"@bg .
+ex:city rdfs:label "град"@bg .
+ex:mountain rdfs:label "планина́"@bg, "планина́"@bg .
