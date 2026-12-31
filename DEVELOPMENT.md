@@ -6,13 +6,13 @@ VERIFIED — [Core](lingua-bg-core/pom.xml), [Audit](lingua-bg-audit/pom.xml) an
 
 | Component | Production / test release | Compiler plugin | Javadoc / Site |
 | --- | --- | --- | --- |
-| Core | 11 / 21 | 3.16.0 | 3.12.0 / 3.22.0 |
-| Audit | 21 / 21 | 3.16.0 | 3.12.0 / 3.22.0 |
-| Interchange | 21 / 21 | 3.16.0 | 3.12.0 / 3.22.0 |
+| Core | 11 / 25 | 3.16.0 | 3.12.0 / 3.22.0 |
+| Audit | 25 / 25 | 3.16.0 | 3.12.0 / 3.22.0 |
+| Interchange | 25 / 25 | 3.16.0 | 3.12.0 / 3.22.0 |
 
-Set JAVA_HOME to a full JDK 21 and put its bin directory first on PATH. Check that java, javac and Maven all report Java 21. All three projects use UTF-8 and follow Simplicity's separate `maven.compiler.release` and `maven.compiler.testRelease` settings. Maven uses the selected JVM for tests. The release properties control compilation only.
+Set JAVA_HOME to a full JDK 25 and put its bin directory first on PATH. Check that java, javac and Maven all report Java 25. All three projects use UTF-8 and follow Simplicity's separate `maven.compiler.release` and `maven.compiler.testRelease` settings. Maven uses the selected JVM for tests. The release properties control compilation only.
 
-Core uses `--release 11` to enforce Java 11 language and platform API limits (class file major 55). Verify dependencies separately on Java 11. Audit uses Jena 6.4.0 and requires Java 21 or later. Audit, Interchange and all tests emit Java 21 classes (major 65). These builds were verified with Maven 3.9.9.
+Core uses `--release 11` to enforce Java 11 language and platform API limits (class file major 55). Verify dependencies separately on Java 11. Audit uses Jena 6.4.0 and requires Java 25 or later. Audit, Interchange and all tests emit Java 25 classes (major 69). These builds were verified with Maven 3.9.9.
 
 All three module POMs pin the same Compiler, Enforcer, Javadoc and Site plugin versions. Update all three POMs together. [Jena 6 requires Java 21](https://jena.apache.org/download/index.html).
 
@@ -110,26 +110,26 @@ class Check {
 }
 ```
 
-Set JAVA11_HOME to a Java 11 installation. Compile the consumer once on JDK 21 and run it against the packaged Core JAR and its own dependencies on both runtimes.
+Set JAVA11_HOME, JAVA17_HOME and JAVA21_HOME to compatible runtime installations. Compile the consumer once on JDK 25 and run it against the packaged Core JAR and its own dependencies on all four runtimes.
 
 ```sh
 mvn -f lingua-bg-core/pom.xml dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt
 dir=lingua-bg-core/target
 cp="$dir/lingua-bg-core-0.1.0-SNAPSHOT.jar:$(cat "$dir/cp.txt")"
 javac --release 11 -encoding UTF-8 -cp "$cp" "$dir/Check.java"
-for runtime in "$JAVA11_HOME" "$JAVA_HOME"; do
+for runtime in "$JAVA11_HOME" "$JAVA17_HOME" "$JAVA21_HOME" "$JAVA_HOME"; do
     "$runtime/bin/java" -ea -cp "$dir:$cp" Check
     "$runtime/bin/java" -ea --module-path "$cp" --add-modules eu.ideya.lingua.bg.core -cp "$dir" Check
 done
 ```
 
-Core supplies its own bundle resolver to Simplicity. Both runs should load the root labels after switching to bg_BG without opening the resource package.
+Core supplies its own bundle resolver to Simplicity. All runs should load the root labels after switching to bg_BG without opening the resource package.
 
-Duplicate diagnostics are expected. Successful assertions produce no summary. These manual checks exercise packaged consumers separately from the Core JUnit Jupiter suite. Core runs the self-contained tests on JDK 21 during Maven test and fails if none are discovered. Audit still has an empty test phase.
+Duplicate diagnostics are expected. Successful assertions produce no summary. These manual checks exercise packaged consumers separately from the Core JUnit Jupiter suite. Core runs the self-contained tests on JDK 25 during Maven test and fails if none are discovered. Audit still has an empty test phase.
 
 ### Interchange smoke checks
 
-Run the [Interchange launch examples](lingua-bg-interchange/README.md) with the full Maven runtime path, including Commons Compress, XZ, Commons IO, Codec, Lang, Commons CLI, Woodstox 7.1.1, Stax2 API 4.2.2, Gson 2.15.0 and Error Prone annotations. Compare classpath and module-path help, the nine `formats` lines (`conllu read,write`, `csv read,write`, `hunspell-aff read,write`, `hunspell-dic read,write`, `json read,write`, `jsonl read,write`, `text read,write`, `tsv read,write`, `xml read,write`) and the XZ inspection and listing. Check status 0 and empty standard error. Compile the example clients in a separate named module and run custom registration, the generated TSV archive example and both transfers in `Transfer.java`. Run `Combine.java` and check for `["и","ѝ","и"]` without a newline. Run the developer guide JSON example on JDK 21. Compare the CSV quoting and the ordered nonempty fields from the two archive members with the documented output. The container tests generate synthetic files in temporary directories, including ZIP capacity cases above 64 MiB.
+Run the [Interchange launch examples](lingua-bg-interchange/README.md) with the full Maven runtime path, including Commons Compress, XZ, Commons IO, Codec, Lang, Commons CLI, Woodstox 7.1.1, Stax2 API 4.2.2, Gson 2.15.0, Error Prone annotations, RDF4J Rio 6.1.0 and SLF4J 2.0.20 with one provider. Check automatic module names again after upgrades. Compare classpath and module-path help, the twelve `formats` lines (`conllu read,write`, `csv read,write`, `hunspell-aff read,write`, `hunspell-dic read,write`, `json read,write`, `jsonl read,write`, `nq read,write`, `nt read,write`, `text read,write`, `tsv read,write`, `ttl read,write`, `xml read,write`) and the XZ inspection and listing. Check status 0 and empty standard error. Compile the example clients in a separate named module and run custom registration, the generated TSV archive example and both transfers in `Transfer.java`. Run `Combine.java` and check for `["и","ѝ","и"]` without a newline. Run the developer guide JSON example on JDK 25. Compare the CSV quoting and the ordered nonempty fields from the two archive members with the documented output. The container tests generate synthetic files in temporary directories, including ZIP capacity cases above 64 MiB.
 
 Check incremental delivery in a separate JVM after compiling the tests.
 The producer emits 100000 distinct strings of at least 1024 ASCII characters.
@@ -143,7 +143,7 @@ java -Xmx16m -cp "$dir/test-classes:$dir/classes" eu.ideya.lingua.bg.interchange
 
 ### JSON streaming heap check
 
-With JDK 21, run from the root. The probe generates over 31 MiB each of
+With JDK 25, run from the root. The probe generates over 31 MiB each of
 JSON Lines and array input, checks for output before each subsequent record
 and discards the bytes. Expect two lines of `32000`. Document mode instead
 buffers the complete bounded document, including its decoded value tree.
@@ -156,7 +156,7 @@ java -Xmx16m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.
 
 ### Extraction heap check
 
-Run on JDK 21 from the root. The probe generates over 31 MiB of text,
+Run on JDK 25 from the root. The probe generates over 31 MiB of text,
 discards both streams and checks delivery before the next transform.
 Expect `SUMMARY 32000` and `RECORDS 32000`. The runner keeps counters and
 one active range. Allow separate space for codec buffers, settings, container
@@ -174,7 +174,7 @@ Run the [Java example](lingua-bg-interchange/DEVELOPER_GUIDE.md#run-a-resource-p
 and [extract command](lingua-bg-interchange/README.md#extract-command) with
 fresh destinations. Compare exact data, configuration digest and totals on
 both launch paths. Expect separate run IDs. Repeat with `--records` to check
-header filtering. Help and usage include `extract`. Help includes XML and both Hunspell formats. Include java.xml in runtime images. Run the developer guide XML round trip on JDK 21. Run the developer guide Hunspell example on JDK 21.
+header filtering. Help and usage include `extract`. Help includes XML, both Hunspell formats and all three RDF formats. Include java.xml in runtime images. Run the developer guide XML round trip on JDK 25. Run the developer guide Hunspell example on JDK 25.
 
 With the test classes and runtime path from the extraction check, run this
 probe from the root. Expect `40000` and `LIMIT`. It verifies a streaming digest
@@ -186,7 +186,7 @@ java -Xmx32m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.
 
 ### CoNLL-U heap check
 
-Run from the root on JDK 21. The probe generates over 39 MiB of annotated
+Run from the root on JDK 25. The probe generates over 39 MiB of annotated
 sentences, projects each first FORM and checks the decoded, completed and
 accepted counts and the output SHA-256 against incremental expectations.
 Expect `40000` with a 32 MiB heap.
@@ -199,7 +199,7 @@ java -Xmx32m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.
 
 ### Hunspell heap check
 
-Run from the root on JDK 21. With a 32 MiB heap, generate over 39 MiB per
+Run from the root on JDK 25. With a 32 MiB heap, generate over 39 MiB per
 role, filter one line per file and compare the profile totals and output digest
 with incremental expectations. Expect `dic 40000` and `aff 40000`.
 
@@ -211,7 +211,7 @@ java -Xmx32m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.
 
 ### XML heap check
 
-On JDK 21 from the root, run two extractions concurrently with a shared
+On JDK 25 from the root, run two extractions concurrently with a shared
 32 MiB heap. One immutable profile selects 50000 entries in a generated
 document over 40 MiB containing 500000 uniquely named skipped siblings.
 Both runs verify counts and an incremental SHA-256. Expect two lines of
@@ -225,7 +225,7 @@ java -Xmx32m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.
 
 ### Checking compiler settings
 
-Use `javap -verbose` on each module's target/classes/module-info.class and production classes to check major versions. In a disposable copy, confirm that calling `java.util.stream.Stream.of(1).toList()` in Core production code fails compilation, then remove that call. In each project add a temporary record with a main method under src/test/java in the module's exported package. Run `mvn clean package` there, check the record under target/test-classes for major 65, run it with `java -ea -cp target/test-classes` and its fully qualified name, and confirm `jar tf` excludes it from the production JAR.
+Use `javap -verbose` on each module's target/classes/module-info.class and production classes to check major versions. In a disposable copy, confirm that calling `java.util.stream.Stream.of(1).toList()` in Core production code fails compilation, then remove that call. In each project add a temporary record with a main method under src/test/java in the module's exported package. Run `mvn clean package` there, check the record under target/test-classes for major 69, run it with `java -ea -cp target/test-classes` and its fully qualified name, and confirm `jar tf` excludes it from the production JAR.
 
 ## Engineering and release boundaries
 
@@ -241,3 +241,21 @@ Use the [official installation guide](https://openspec.dev/docs/installation) an
 2. Use $openspec-propose for real changes. Review proposal scope and affected capabilities, observable spec deltas, design trade-offs and checkable tasks. Use $openspec-update-change if scope shifts. Check `openspec status --change <name>` and `openspec validate <name> --strict`.
 3. Use $openspec-apply-change, run module checks and exercise the scenarios. Reconcile results, docs and deltas. Review the diff before syncing. Use $openspec-sync-specs if syncing separately, otherwise review the sync during $openspec-archive-change. Confirm completed tasks, then run `openspec validate --all --strict` and `openspec doctor`.
 4. The two baselines cover the ordered dictionary's public lookup behavior and the only runnable audit. Specify further capabilities when touched, including grammar conversion, stress, persistence, search and registry extensions. Preserve the pre-change behavior in scenarios where compatibility matters. Keep structural history in architecture and intended changes in openspec/changes until archived.
+
+### RDF streaming check
+
+Run the [RDF round trip](lingua-bg-interchange/DEVELOPER_GUIDE.md#round-trip-rdf-statements)
+and the [Bulgarian profile](lingua-bg-interchange/README.md#rdf-profiles)
+on JDK 25. Check both launch paths with and without `--records`.
+
+From the root, run the following probe with a 32 MiB heap. It streams
+500000 statements per syntax, each with a distinct blank label, predicate
+and datatype. Each input is 39166670 bytes. The probe checks the count and
+compares the output SHA-256 with independently generated lines as it goes.
+
+```sh
+mvn -f lingua-bg-interchange/pom.xml test-compile dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt
+dir=lingua-bg-interchange/target
+java -Xmx32m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" \
+  eu.ideya.lingua.bg.interchange.RdfHeapCheck
+```

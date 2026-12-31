@@ -44,9 +44,21 @@ public final class Extraction {
 		XmlFormatOptions input,
 		XmlFormatOptions output
 	) throws IOException {
+		var rdf = RdfFormatOptions.DEFAULT;
+		return run(request, transform, data, report, new ExtractionOptions(input, output, rdf, rdf));
+	}
+
+	/** Run with independent XML and RDF settings under the same ownership contract. */
+	public static <I, O> ExtractionSummary run(
+		ExtractionRequest<I, O> request,
+		RecordTransform<I, O> transform,
+		OutputStream data,
+		OutputStream report,
+		ExtractionOptions options
+	) throws IOException {
 		requireNonNull(transform);
 		PayloadTransform<I, O> shared = transform::apply;
-		return runVisits(request, () -> shared, data, report, input, output);
+		return runVisits(request, () -> shared, data, report, options);
 	}
 
 	static <I, O> ExtractionSummary runVisits(
@@ -54,17 +66,18 @@ public final class Extraction {
 		Supplier<PayloadTransform<I, O>> transform,
 		OutputStream data,
 		OutputStream report,
-		XmlFormatOptions input,
-		XmlFormatOptions output
+		ExtractionOptions options
 	) throws IOException {
 		if(requireNonNull(data) == requireNonNull(report)) {
 			throw new IllegalArgumentException("Independent destinations required");
 		}
-		var reader = request.reader().registry(input).reader(request.reader().format())
+		var reader = request.reader().registry(options.xmlReader(), options.rdfReader())
+			.reader(request.reader().format())
 			.orElseThrow(() -> new IllegalArgumentException("Unavailable reader"));
-		var writer = request.writer().registry(output).streamingWriter(request.writer().format())
+		var writer = request.writer().registry(options.xmlWriter(), options.rdfWriter())
+			.streamingWriter(request.writer().format())
 			.orElseThrow(() -> new IllegalArgumentException("Unavailable writer"));
 		return new ExtractionRun<>(request, reader, transform, writer)
-			.execute(data, report, UUID.randomUUID(), Clock.systemUTC(), input, output);
+			.execute(data, report, UUID.randomUUID(), Clock.systemUTC(), options);
 	}
 }

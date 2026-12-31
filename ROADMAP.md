@@ -11,8 +11,8 @@ A result of no improvement is useful.
 
 The implementation baseline is `8d23201`. Today Interchange can project
 local records to JSON Lines and Audit counts Turtle labels by language.
-The active OpenSpec change `add-rdf-interchange` specifies Jena and Java 21.
-The other changes, including the switch to RDF4J on Java 25, are proposals.
+The [archived RDF change](openspec/changes/archive/2026-12-31-add-rdf-interchange/verification.md) combines R1 and R2,
+using RDF4J Rio on Java 25. The other changes are proposals.
 See [the specs](openspec/specs/) for current contracts and `openspec list`
 for live status.
 
@@ -26,11 +26,10 @@ for live status.
 | [Harmonize](#h-harmonize-and-align) | P2 and design review → H1 → H2 | Can we reconstruct each annotation and defend each merge? |
 | [Evaluate](#e-evaluate-integration) | H2 → E1 | What does integration add or lose against three simpler approaches? |
 | [Export](#l-export-and-test-linked-data) | H2 → L1 → L2 in parallel with E1. Review release after both branches. | Can ten queries recover the expected answers from the shareable subset? |
-| [Read linked data](#r-bring-linked-data-into-the-same-audits) | On the proposed Rio path, R1 → R2. R2 and A3 → R3. | Can we bring an RDF dump into the same comparisons? |
+| [Read linked data](#r-bring-linked-data-into-the-same-audits) | R1 and R2 together. R2 and A3 → R3. | Can we bring an RDF dump into the same comparisons? |
 | [Scale and migrate](#s-scale-comparisons-and-retire-the-old-loader) | S1 after A4, then S2 with R2 | Can larger inputs give identical answers? Can we retire the old loader? |
 
-Start with **A1** while the RDF parser decision is open. **A2–A4 can ship on
-Java 21** with existing readers. A1, A3 and R1 all touch the build contract.
+Start the audit work with **A1** on the Java 25 build. A1, A3 and R1 all touch the build contract.
 Sync each before finalizing the next change to that spec. Bring R3 or S1
 forward when selected inputs require RDF or exceed memory. A local RDF
 writer in the study can exercise L1 without waiting for a parser migration.
@@ -240,14 +239,14 @@ write, leave existing destinations intact and publish no successful result.
 
 ## R. Bring linked data into the same audits
 
-### R1 · `adopt-jdk-25`
+### R1 · JDK 25 (part of R2)
 
-**Build · [`java-compatibility`](openspec/specs/java-compatibility/spec.md), `maven-reactor-build` · recommended after A1**
+**Build · [`java-compatibility`](openspec/specs/java-compatibility/spec.md), `maven-reactor-build` · included in `add-rdf-interchange`**
 
-Propose one explicit compatibility break for the reactor, Audit and Interchange.
+Make one explicit compatibility break for the reactor, Audit and Interchange.
 Build and run tests on JDK 25. Target Java 25 for Audit and Interchange and keep
 Core production at Java 11. Update the developer guide verification instructions,
-including the JDK 21 rule in [AGENTS.md](AGENTS.md), build docs and OpenSpec
+including the example rule in [AGENTS.md](AGENTS.md), build docs and OpenSpec
 guidance as part of this decision.
 
 **Done when** standalone and reactor builds pass with compatible Simplicity,
@@ -255,12 +254,11 @@ class versions are 55 for Core and 69 for the other production JARs, and
 packaged clients pass on both launch paths. Check the Core consumer on
 11, 17, 21 and 25. Publish migration instructions for Java 21 callers.
 
-### R2 · `add-rdf-interchange` (active)
+### R2 · `add-rdf-interchange` (archived)
 
 **Interchange · `rdf-interchange`, `resource-interchange`, `resource-profiles`, `extraction-provenance` · Rio requires R1**
 
-Use `$openspec-update-change add-rdf-interchange` before resuming implementation.
-Prefer RDF4J Rio 6.1.0 behind the existing Java API boundary. It can supply
+Use RDF4J Rio 6.1.0 behind the existing Java API boundary. It can supply
 statement callbacks without registering each unknown datatype globally.
 Update the proposal, design, tasks and applicable scenarios together.
 Keep the Java 21 baseline for comparison and record a new one on Java 25.
@@ -271,7 +269,7 @@ dependency conflicts while Audit still uses Jena. If the distribution risk is
 unacceptable, revisit Jena with a private parser profile and prove that unknown
 datatypes do not accumulate globally.
 
-**Done when** the active change's tests pass, including strict RDF 1.1,
+**Done when** the RDF change's tests pass, including strict RDF 1.1,
 ordered duplicates, scoped blank nodes, named graphs, early callbacks,
 borrowed streams, deterministic writing and constrained-heap runs. Run the
 W3C syntax and graph fixtures plus negative extension cases. Parse actual RDF
@@ -574,7 +572,7 @@ reviewed input requires them. Use synthetic fixtures for library tests.
 Use the [OpenSpec workflow](DEVELOPMENT.md#openspec-workflow). For example,
 start with `$openspec-propose establish-audit-characterization-tests` and refer
 to A1 and the shared example. Give each selected library change its own proposal,
-spec deltas, design and verifiable tasks. Update R2 in place. Keep unselected
+spec deltas, design and verifiable tasks. Keep unselected
 ideas here until their scope is clear.
 
 For each library change, record the affected Maven checks and expected CLI or Java

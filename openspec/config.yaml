@@ -2,11 +2,12 @@ schema: spec-driven
 skillsScope: project
 
 context: |
-  Lingua-BG manages Bulgarian lexical data and audits local Turtle labels. Interchange provides streaming UTF-8 text, CSV, TSV, CoNLL-U, Hunspell dictionary and affix, XML, JSON and JSON Lines handlers, custom record registration and bounded local container traversal. Java callers can opt into extraction provenance with a separate versioned JSON Lines report. Version 1 resource profiles project selected fields to JSON Lines through Java or the local extract command with a separate report.
+  Lingua-BG manages Bulgarian lexical data and audits local Turtle labels. Interchange provides streaming UTF-8 text, CSV, TSV, CoNLL-U, Hunspell dictionary and affix, XML, JSON, JSON Lines, Turtle, N-Triples and N-Quads handlers, custom record registration and bounded local container traversal. Java callers can opt into extraction provenance with a separate versioned JSON Lines report. Version 1 resource profiles project selected fields to JSON Lines through Java or the local extract command with a separate report.
+  Interchange uses RDF4J Rio privately for RDF 1.1 statements. Preserve duplicates, document-local blank nodes, named graphs and bounded state. Audit still uses Jena.
   XML uses java.xml and Woodstox internally. Check bounded name retention on parser upgrades.
   Read ARCHITECTURE.md for exported contracts, packed UIDs and ordered lexemes.
   Follow DEVELOPMENT.md for reactor and standalone Maven builds and smoke checks.
-  Develop and test on JDK 21. Compile Core for Java 11, Audit, Interchange and all tests for Java 21.
+  Develop and test on JDK 25. Compile Core for Java 11, Audit, Interchange and all tests for Java 25.
   Install Simplicity before root verification. Install Core before standalone Audit builds. Interchange builds independently. Core and Interchange have self-contained characterization tests. Audit has manual smoke checks only.
   Treat JPMS exports, Java signatures, dictionary files and CLI output as compatibility surfaces.
   Keep container types separate from record formats. Check both launch paths with all Interchange runtime dependencies.

@@ -1,6 +1,6 @@
 package eu.ideya.lingua.bg.interchange;
 
-/** Combined text, delimited, Hunspell, CoNLL-U, XML and JSON formats for packaged discovery. */
+/** Combined text, delimited, Hunspell, CoNLL-U, XML, RDF and JSON formats for packaged discovery. */
 public final class BuiltInFormats {
 	private BuiltInFormats() {}
 
@@ -18,12 +18,23 @@ public final class BuiltInFormats {
 	public static ResourceRegistry registry(
 		TextFormatOptions text, JsonFormatOptions json, XmlFormatOptions xml
 	) {
+		return registry(text, json, xml, RdfFormatOptions.DEFAULT);
+	}
+
+	/** @return combined registry with independent settings for each format family */
+	public static ResourceRegistry registry(
+		TextFormatOptions text,
+		JsonFormatOptions json,
+		XmlFormatOptions xml,
+		RdfFormatOptions rdf
+	) {
 		var builder = ResourceRegistry.builder();
 		TextFormats.register(builder, text);
 		ConlluFormats.register(builder, text);
 		HunspellFormats.register(builder, text);
 		JsonFormats.register(builder, json);
 		XmlFormats.register(builder, xml);
+		RdfFormats.register(builder, rdf);
 		return builder.build();
 	}
 }

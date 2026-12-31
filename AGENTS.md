@@ -11,7 +11,7 @@ Keep Core and Audit targets distinct. Review JPMS exports, UID encoding, lemma o
 Whenever you implement a feature or change caller-visible behavior in
 `lingua-bg-interchange`, update the [developer guide](lingua-bg-interchange/DEVELOPER_GUIDE.md)
 in the same change. Include this in the OpenSpec tasks, even for an existing plan.
-Add or revise a short example, run it against the built module on JDK 21 and
+Add or revise a short example, run it against the built module on JDK 25 and
 check the documented output before marking the feature complete. Keep detailed
 format rules and CLI options in the [module README](lingua-bg-interchange/README.md)
 and link to them from the guide.

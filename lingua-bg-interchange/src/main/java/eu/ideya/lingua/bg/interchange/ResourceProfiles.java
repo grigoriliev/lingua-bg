@@ -61,6 +61,9 @@ public final class ResourceProfiles {
 			case "hunspell-dic" -> run.execute(HunspellFormats.DIC, () -> run::dictionary);
 			case "hunspell-aff" -> run.execute(HunspellFormats.AFF, () -> run::affix);
 			case "conllu" -> run.execute(ConlluFormats.CONLLU, () -> run::sentence);
+			case "ttl" -> run.rdf(RdfFormats.TTL);
+			case "nt" -> run.rdf(RdfFormats.NT);
+			case "nq" -> run.rdf(RdfFormats.NQ);
 			case "xml" -> run.execute(XmlFormats.XML, () -> run::xml);
 			case "text" -> run.execute(TextFormats.TEXT, () -> run::line);
 			case "csv" -> run.execute(TextFormats.CSV, () -> new Rows(profile));
@@ -90,9 +93,42 @@ public final class ResourceProfiles {
 				declared,
 				mode
 			);
-			return Extraction.runVisits(
-				request, visits, data, report, profile.xml, XmlFormatOptions.DEFAULT
+			var options = new ExtractionOptions(
+				profile.xml, XmlFormatOptions.DEFAULT, profile.rdf, RdfFormatOptions.DEFAULT
 			);
+			return Extraction.runVisits(request, visits, data, report, options);
+		}
+
+		ExtractionSummary rdf(ResourceFormat<RdfStatement> format) throws IOException {
+			return execute(format, new Supplier<PayloadTransform<RdfStatement, JsonValue>>() {
+				private long visits;
+
+				@Override
+				public PayloadTransform<RdfStatement, JsonValue> get() {
+					long ordinal = ++visits;
+					return (st, emit) -> json(new Fields()
+						.add("subject", term(st.subject(), ordinal))
+						.add("predicate", term(st.predicate(), ordinal))
+						.add("object", term(st.object(), ordinal))
+						.add("graph", term(st.graph(), ordinal)).build(), emit);
+				}
+			});
+		}
+
+		private static ObjectValue term(RdfStatement.Term term, long ordinal) {
+			if(term == null) return null;
+			var fields = new Fields();
+			switch(term) {
+				case RdfStatement.Iri iri -> fields.add("kind", "iri").add("value", iri.value());
+				case RdfStatement.Blank node ->
+					fields.add("kind", "blank").add("value", node.label(ordinal));
+				case RdfStatement.Literal lit -> {
+					return fields.add("kind", "literal").add("value", lit.value())
+						.add("language", lit.language()).add("datatype", lit.datatype().value())
+						.build();
+				}
+			}
+			return fields.add("language", null).add("datatype", null).build();
 		}
 
 		void line(String line, RecordConsumer<? super JsonValue> emit) throws IOException {

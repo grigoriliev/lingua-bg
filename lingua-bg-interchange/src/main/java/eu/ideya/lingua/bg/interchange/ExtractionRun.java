@@ -38,7 +38,7 @@ final class ExtractionRun<I, O> {
 	ExtractionSummary execute(
 		OutputStream data, OutputStream events, UUID id, Clock clock
 	) throws IOException {
-		return execute(data, events, id, clock, XmlFormatOptions.DEFAULT, XmlFormatOptions.DEFAULT);
+		return execute(data, events, id, clock, ExtractionOptions.DEFAULT);
 	}
 
 	ExtractionSummary execute(
@@ -46,12 +46,11 @@ final class ExtractionRun<I, O> {
 		OutputStream events,
 		UUID id,
 		Clock clock,
-		XmlFormatOptions xmlReader,
-		XmlFormatOptions xmlWriter
+		ExtractionOptions options
 	) throws IOException {
 		report = new ExtractionReport(events, clock, id, request.mode());
 		try(var session = report) {
-			String config = session.start(request, xmlReader, xmlWriter);
+			String config = session.start(request, options);
 			var output = new ExtractionBytes(data);
 			ExtractionBytes.Source source;
 			try {

@@ -34,7 +34,7 @@ public final class CommandRunner {
 			out.println("formats  List format identifiers and supported directions (read,write).");
 			out.println(
 				"Packaged Java readers and writers support conllu, csv, hunspell-aff,"
-					+ " hunspell-dic, json, jsonl, text, tsv and xml."
+					+ " hunspell-dic, json, jsonl, nq, nt, text, tsv, ttl and xml."
 			);
 			out.println("inspect  Show outer layers through the first archive or payload only.");
 			out.println(

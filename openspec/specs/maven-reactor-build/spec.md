@@ -23,7 +23,7 @@ Standalone Core, selected Core and full reactor verification passed. An offline 
 ## Requirements
 
 ### Requirement: Repository reactor
-The repository SHALL build the selected modules on JDK 21 using matching reactor dependencies and preserve the java-compatibility requirements.
+The repository SHALL build the selected modules on JDK 25 using matching reactor dependencies and preserve the java-compatibility requirements.
 
 #### Scenario: Full build without installed Core
 - **WHEN** a developer runs `mvn clean verify` at the root with compatible Simplicity and other external dependencies available but no installed Core
@@ -67,7 +67,7 @@ The root project SHALL explicitly skip Maven deployment while allowing local ins
 The default Core test phase SHALL run dictionary lookup and ordering, grammatical encoding and persistence checks and report known-defect cases separately from contract cases.
 
 #### Scenario: Reactor and standalone verification
-- **WHEN** a contributor runs root verification or standalone Core verification on JDK 21 with dependencies available
+- **WHEN** a contributor runs root verification or standalone Core verification on JDK 25 with dependencies available
 - **THEN** Core reports executed tests for each area including separately identifiable known-defect cases
 - **AND** a failing assertion fails verification
 
@@ -84,9 +84,9 @@ The default Core test phase SHALL run dictionary lookup and ordering, grammatica
 Core, Audit and Interchange SHALL declare matching stable versions of the Compiler, Enforcer, Javadoc and Site plugins in their independent POMs.
 
 #### Scenario: Compare standalone builds
-- **WHEN** a developer resolves the three module POMs independently with Maven 3.9.9 on JDK 21
+- **WHEN** a developer resolves the three module POMs independently with Maven 3.9.9 on JDK 25
 - **THEN** each shared plugin resolves to the same version in all three modules
-- **AND** compilation still targets Java 11 for Core and Java 21 for Audit and Interchange
+- **AND** compilation still targets Java 11 for Core and Java 25 for Audit and Interchange
 
 ### Requirement: Interchange regression checks
 The default Interchange test phase SHALL run self-contained checks of record transfer, registry behavior and CLI discovery and fail if tests fail or none run.

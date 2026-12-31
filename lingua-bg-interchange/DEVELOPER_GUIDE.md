@@ -9,7 +9,7 @@ to check what a file contains. Interchange runs independently of Core and Audit.
 record format inside. This example treats every file in the input as TSV and
 writes one CSV stream in encounter order, without collecting the rows.
 
-From the repository root in a Unix shell, build with JDK 21 and Maven.
+From the repository root in a Unix shell, build with JDK 25 and Maven.
 
 ```sh
 cd lingua-bg-interchange
@@ -298,7 +298,7 @@ keep the comments and every row in one object.
 
 ## Round-trip a Hunspell dictionary
 
-Save this as `Words.java` and run `java -cp "$cp" Words.java` on JDK 21.
+Save this as `Words.java` and run `java -cp "$cp" Words.java` on JDK 25.
 Keep the approximate count and both entries in one session. For an affix
 file, use `HunspellFormats.AFF` in both lookups and a separate session.
 See the [format rules](README.md#hunspell-files) and [extract options](README.md#extract-command).
@@ -335,7 +335,7 @@ Each run reads one role and writes its own report.
 ## Round-trip an XML entry
 
 Save as `target/Entry.java` and run `java -cp "$cp" target/Entry.java`
-with the JDK 21 setup above. Each matching entry is a standalone value.
+with the JDK 25 setup above. Each matching entry is a standalone value.
 
 ```java
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -363,3 +363,50 @@ Expect `<n1:entry xmlns:n1="urn:bg">книга</n1:entry>` without a final newli
 For several entries in one document, open one session with a wrapper.
 See [XML rules](README.md#xml), [XML profiles](README.md#xml-profiles)
 and [extract options](README.md#extract-command).
+
+## Round-trip RDF statements
+
+Save as `target/Labels.java`. This reads a Turtle abbreviation, writes
+two N-Triples statements and reads them back in order. A duplicate label
+still produces a second callback.
+
+```java
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+import eu.ideya.lingua.bg.interchange.RdfFormats;
+import eu.ideya.lingua.bg.interchange.RdfStatement.Literal;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+
+class Labels {
+	public static void main(String[] args) throws IOException {
+		var formats = RdfFormats.registry();
+		var turtle = formats.reader(RdfFormats.TTL).orElseThrow();
+		var triples = formats.streamingWriter(RdfFormats.NT).orElseThrow();
+		var text = "<urn:word> <urn:label> 'език'@BG, 'език'@BG .";
+		var bytes = new ByteArrayOutputStream();
+		try(var session = triples.open(bytes)) {
+			turtle.read(new ByteArrayInputStream(text.getBytes(UTF_8)), session);
+			session.finish();
+		}
+		var reader = formats.reader(RdfFormats.NT).orElseThrow();
+		reader.read(new ByteArrayInputStream(bytes.toByteArray()), row -> {
+			if(row.object() instanceof Literal label) {
+				System.out.println(label.value() + " " + label.language());
+			}
+		});
+	}
+}
+```
+
+Run `java -cp "$cp" target/Labels.java` on JDK 25 with the classpath
+from the first example. Expect two lines.
+
+```text
+език bg
+език bg
+```
+
+Use `RdfFormats.NQ` to keep named graphs. See [RDF rules and limits](README.md#rdf-statements),
+[RDF profiles](README.md#rdf-profiles) and [CLI options](README.md#extract-command).

@@ -3,7 +3,7 @@
 Start with the [developer guide](DEVELOPER_GUIDE.md) for a runnable TSV-to-CSV
 converter. This page covers format rules, named Java clients and CLI options.
 
-Build from the repository root with JDK 21 and Maven.
+Build from the repository root with JDK 25 and Maven.
 
 ```sh
 mvn -f lingua-bg-interchange/pom.xml clean verify
@@ -13,14 +13,19 @@ path="$jar:$(cat lingua-bg-interchange/target/cp.txt)"
 ```
 
 The examples use a Unix shell. Include every runtime dependency on both launch paths, including Gson 2.15.0
-and its Error Prone annotations dependency, Woodstox 7.1.1 and Stax2 API 4.2.2. Include java.xml in custom runtime images. Regenerate `cp.txt` after upgrading.
+and its Error Prone annotations dependency, Woodstox 7.1.1 and Stax2 API 4.2.2.
+Regenerate `cp.txt` after upgrading from Java 21. RDF4J Rio 6.1.0 and
+its dependencies are required on both paths. Keep the original RDF4J JAR
+names because the JPMS names depend on them. Include java.xml in custom
+runtime images. The CLI uses the optional SLF4J 2.0.20 no-op provider.
+Maven consumers should supply one compatible provider in their application.
 
 ## Read and write built-in formats
 
-Use `BuiltInFormats.registry()` for all nine formats or pass both
-`TextFormatOptions` and `JsonFormatOptions` with optional third argument `XmlFormatOptions` for [XML](#xml).
+Use `BuiltInFormats.registry()` for all twelve formats or pass both
+`TextFormatOptions` and `JsonFormatOptions` with optional third argument `XmlFormatOptions` for [XML](#xml) and optional fourth argument `RdfFormatOptions` for [RDF](#rdf-statements).
 `JsonFormats.registry()` provides [JSON and JSON Lines](#json-and-json-lines).
-All nine keys support readers, iterable writers and session writers.
+All twelve keys support readers, iterable writers and session writers.
 
 ### Hunspell files
 
@@ -388,7 +393,7 @@ java --module-path "$path" -m "$module/$module.LinguaBGInterchange" formats
 Both commands exit with status 0 and leave standard error empty. `--help`
 prints usage. `formats` lists one identifier per line in sorted order followed
 by a space and `read`, `write` or `read,write`. **Breaking change** for scripts
-that expected eight lines or the old help text. Discovery now prints nine lines.
+that expected nine lines or the old help text. Discovery now prints twelve lines.
 
 ```text
 conllu read,write
@@ -397,8 +402,11 @@ hunspell-aff read,write
 hunspell-dic read,write
 json read,write
 jsonl read,write
+nq read,write
+nt read,write
 text read,write
 tsv read,write
+ttl read,write
 xml read,write
 ```
 
@@ -645,6 +653,11 @@ decimal integers. Preserve this order and omit inapplicable options.
    input and output options after the report stream in `Extraction.run`.
    Only selected records count as decoded. Positions restart per payload.
    Wrapper bytes affect output identity and never count as accepted records.
+   RDF adds only `baseIriSha256` for Turtle readers, null if absent.
+   Hash the compact UTF-8 JSON string for the supplied base without LF.
+   Source directives affect the input fingerprint. They leave settings unchanged.
+   Pass `new ExtractionOptions(xmlReader, xmlWriter, rdfReader, rdfWriter)`
+   after the report stream for independent XML and RDF settings.
 3. `transform` has `id`, nullable `revision` and nullable `settingsSha256`
    from the declarations.
 
@@ -689,16 +702,17 @@ No exponents or fractions are allowed for integers.
 | Section | Required | Optional settings and defaults |
 | --- | --- | --- |
 | `container` | none | `outer` defaults to `AUTO` or use `PLAIN`, `GZIP`, `BZIP2`, `XZ`, `ZIP`, `TAR`. `members` is an array of nonempty exact names outermost first, default `[]` for all. `maxDepth` 8, `maxEntries` 100000, `maxBytes` 8589934592 include skipped entries under [container rules](#local-containers). |
-| `input` | `format` | All nine formats accept `maxRecordBytes` 8388608. |
+| `input` | `format` | All twelve formats accept `maxRecordBytes` 8388608. |
 | `hunspell-aff`, `hunspell-dic`, `conllu`, `text`, `csv`, `tsv` | | `stripInitialBom` false |
 | `csv`, `tsv` | | `header` false, `maxFields` 65536 |
+| `ttl`, `nt`, `nq` | | Only `ttl` accepts `baseIri`, an optional absolute string. See [RDF profiles](#rdf-profiles). |
 | `xml` | | `maxDepth` 64 and optional absolute `recordPath`. See [XML profiles](#xml-profiles). |
 | `json`, `jsonl` | | `maxDepth` 128. Only `json` accepts `mode`, either `DOCUMENT` (default) or `ARRAY_ELEMENTS`. |
 
 `fields` is a nonempty array. Each object needs a unique nonblank string
 `target` and exactly one selector. Use `"line":true` for text, `index` from 1
 through the effective `maxFields` for positional rows, or a nonempty `column`
-name when `header` is true. Hunspell, CoNLL-U, JSON and JSON Lines require `path`, an array of
+name when `header` is true. Hunspell, CoNLL-U, RDF, JSON and JSON Lines require `path`, an array of
 literal object keys and zero-based integer array indices through 2147483647.
 
 ### Mapping and headers
@@ -1021,3 +1035,135 @@ Expect one acceptance in the summary and one line in `word.jsonl`.
 
 The JSON Lines writer applies its own depth and byte limits after projection.
 See [extract](#extract-command) for publication and failure rules.
+
+## RDF statements
+
+Use `RdfFormats.registry()` for RDF 1.1 alone. Supply `RdfFormatOptions`
+to change the byte budget or give Turtle a starting base. All three keys
+carry `RdfStatement(subject, predicate, object, graph)`. Use the three-argument
+constructor for a default graph. The nested term types are immutable.
+
+| Position | Accepted values |
+| --- | --- |
+| `subject` | `Iri` or `Blank` |
+| `predicate` | `Iri` |
+| `object` | `Iri`, `Blank` or `Literal` |
+| `graph` | null for the default graph, otherwise `Iri` or `Blank` |
+
+`Iri` stores the absolute spelling, without angle brackets. `Literal(value)`
+uses `http://www.w3.org/2001/XMLSchema#string`. Supply a datatype IRI
+and null language for a typed literal, or `Literal.LANG_STRING` and a
+language tag for a language literal. Tags become lowercase. A typed lexical
+value like `001` stays a string. The codec does no numeric conversion,
+datatype inference from string content, semantic validation or normalization.
+
+| Key | Reader | Writer |
+| --- | --- | --- |
+| `TTL` (`ttl`) | Turtle shorthand, collections and blank property lists expand in parser order. | Full triples in the N-Triples subset of Turtle. |
+| `NT` (`nt`) | N-Triples, one triple per statement line. | Full triples. |
+| `NQ` (`nq`) | N-Quads, one triple with an optional graph per statement line. | Include the fourth term for every named graph. |
+
+Select the syntax explicitly. Only Turtle resolves relative references,
+using `baseIri` or directives in effect at that position. Each new read
+starts from the caller settings, independent of file and member names.
+There is no network access, inferred base or vocabulary lookup. For both
+line syntaxes the final line terminator is optional. Empty input, comments,
+blank lines and declarations produce no statements. Preserve duplicates.
+Reject undefined prefixes, unresolved relative references, graph blocks,
+triple terms, version directives and directional literals.
+
+For example, the following N-Quads document has two occurrences. The first
+graph is null and the second is an IRI. Writing it to `nq` preserves both
+lines. Writing to `nt` or `ttl` rejects the second before emitting its bytes.
+
+```nquads
+<https://example.org/bg/word/1> <https://example.org/vocab/label> "език"@bg .
+<https://example.org/bg/word/1> <https://example.org/vocab/label> "език"@bg <https://example.org/release/1> .
+```
+
+`Blank(scope, local)` uses an opaque `Scope` per document shared across
+graph positions. Source `_:x` gets local name `lx`. Anonymous nodes use
+`a1`, `a2` and so on. A writer numbers scopes from 1 by first appearance
+in subject, object and graph order. It writes `_:b1_lx` in the first
+scope. Up to 100000 scopes may occur in a session. Compare blank nodes
+up to consistent renaming when rereading. Keep original input to recover
+prefixes, comments, label spelling and compact syntax.
+
+Both writer APIs stage one statement at a time. Each acceptance writes
+strict UTF-8 without a BOM, one space between terms, then a space, period
+and LF. Enclose IRIs in angle brackets. Double-quote strings, escaping
+quote, backslash, tab, LF and CR with `\"`, `\\`, `\t`, `\n` and `\r`.
+Use `\u` with four uppercase hexadecimal digits for other control characters.
+Append `@tag` or `^^<datatype>` as applicable. Omit the string datatype.
+Finish and close add no bytes. Readers call back synchronously and writers
+consume a single pass. Neither closes or flushes your streams.
+
+`maxRecordBytes` defaults to 8388608. Count the expanded UTF-8 statement
+without LF, using scope 1 on input and actual ordinals on output. Also
+limit each raw N-Triples or N-Quads line excluding its terminator and each
+Turtle token including comments to this size. Turtle permits 64 nested
+collections or property lists, 4096 prefix declarations including repeats
+and 8388608 cumulative UTF-8 bytes for prefix names and expanded namespace
+IRIs. The resolved base has its own 8388608-byte ceiling.
+
+`RecordFormatException` gives the format and one-based attempted statement
+within the read or session. Reasons are `SYNTAX`, `ENCODING` for invalid
+UTF-8, `LIMIT` and `UNREPRESENTABLE` for named graphs in triple output.
+Caller failures propagate. Discard partial results even if earlier records
+were delivered. See the [Java example](DEVELOPER_GUIDE.md#round-trip-rdf-statements).
+
+### RDF profiles
+
+Use `path` on each statement in order. The empty path selects the complete
+object with `subject`, `predicate`, `object` and `graph`. Each present term
+has `kind` (`iri`, `blank` or `literal`), string `value`, `language` and
+`datatype` in that order. Inapplicable fields are null. Only literals have
+datatypes. Selecting a null graph succeeds, descending through it fails.
+Blank values use the selected visit number, including empty visits. Two
+members with the same name can yield `b1_lx` and `b2_lx`. These identifiers
+are local to this output.
+
+Save this as `labels.json` in a fresh directory. Set `path` to the absolute
+runtime path from the build example and `main` as in [discovery](#discover-packaged-formats).
+
+```json
+{
+  "schemaVersion": 1, "id": "bg-statements", "version": "1",
+  "resource": {"id": "demo"},
+  "container": {"members": ["data/words.ttl"]},
+  "input": {"format": "ttl", "baseIri": "https://example.org/bg/"},
+  "fields": [
+    {"target": "id", "path": ["subject", "value"]},
+    {"target": "value", "path": ["object", "value"]},
+    {"target": "lang", "path": ["object", "language"]},
+    {"target": "graph", "path": ["graph"]}
+  ]
+}
+```
+
+```sh
+mkdir data
+cat >data/words.ttl <<'TTL'
+@prefix ex: <https://example.org/vocab/> .
+<word/1> ex:label "език"@bg, "език"@bg .
+TTL
+jar --create --no-manifest --file demo.zip data/words.ttl
+java -cp "$path" "$main" extract --profile labels.json --input demo.zip \
+  --output data.jsonl --report report.jsonl
+```
+
+Expect two LF-terminated lines. This profile projects every assertion
+regardless of predicate. For a plain file remove `container` and use
+`--input data/words.ttl` with fresh destinations.
+
+```jsonl
+{"id":"https://example.org/bg/word/1","value":"език","lang":"bg","graph":null}
+{"id":"https://example.org/bg/word/1","value":"език","lang":"bg","graph":null}
+```
+
+The report counts one payload, two decoded and completed inputs, zero
+filtered and two accepted. `--records` includes positions 1 and 2 even
+though the statements share a source line. Reports omit terms and raw
+bases. Keep fingerprints and data private. Projection can exceed the
+independent JSON Lines writer limit. See [exit codes and publication](#extract-command)
+and [configuration fingerprints](#reproducing-fingerprints).

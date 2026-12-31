@@ -29,6 +29,7 @@ public final class ResourceProfile {
 	final TextFormatOptions text;
 	final JsonFormatOptions json;
 	final XmlFormatOptions xml;
+	final RdfFormatOptions rdf;
 	final boolean header;
 	final List<Field> fields;
 
@@ -65,7 +66,16 @@ public final class ResourceProfile {
 		var t = TextFormatOptions.DEFAULT;
 		var j = JsonFormatOptions.DEFAULT;
 		var x = XmlFormatOptions.DEFAULT;
+		var r = RdfFormatOptions.DEFAULT;
 		switch(format) {
+			case "ttl", "nt", "nq" -> {
+				text = t;
+				json = j;
+				r = new RdfFormatOptions(
+					(int) input.limit("maxRecordBytes", r.maxRecordBytes()),
+					format.equals("ttl") ? input.optional("baseIri") : null
+				);
+			}
 			case "xml" -> {
 				text = t;
 				json = j;
@@ -98,6 +108,7 @@ public final class ResourceProfile {
 			default -> throw invalid();
 		}
 		xml = x;
+		rdf = r;
 		input.finish();
 		fields = fields(array(root.take("fields")));
 		declared = new ExtractionDeclaration(
