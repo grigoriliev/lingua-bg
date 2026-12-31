@@ -61,6 +61,7 @@ public final class ResourceProfiles {
 			case "hunspell-dic" -> run.execute(HunspellFormats.DIC, () -> run::dictionary);
 			case "hunspell-aff" -> run.execute(HunspellFormats.AFF, () -> run::affix);
 			case "conllu" -> run.execute(ConlluFormats.CONLLU, () -> run::sentence);
+			case "xml" -> run.execute(XmlFormats.XML, () -> run::xml);
 			case "text" -> run.execute(TextFormats.TEXT, () -> run::line);
 			case "csv" -> run.execute(TextFormats.CSV, () -> new Rows(profile));
 			case "tsv" -> run.execute(TextFormats.TSV, () -> new Rows(profile));
@@ -89,7 +90,9 @@ public final class ResourceProfiles {
 				declared,
 				mode
 			);
-			return Extraction.runVisits(request, visits, data, report);
+			return Extraction.runVisits(
+				request, visits, data, report, profile.xml, XmlFormatOptions.DEFAULT
+			);
 		}
 
 		void line(String line, RecordConsumer<? super JsonValue> emit) throws IOException {
@@ -165,6 +168,15 @@ public final class ResourceProfiles {
 				.add("strip", strip).add("add", add).add("condition", condition)
 				.add("morphology", morphology);
 			json(view.build(), emit);
+		}
+
+		void xml(XmlElement record, RecordConsumer<? super JsonValue> emit) throws IOException {
+			var projection = new XmlProjection(record);
+			var result = new LinkedHashMap<String, JsonValue>();
+			for(var field : profile.fields) {
+				result.put(field.target(), projection.select(field));
+			}
+			emit.accept(new ObjectValue(result));
 		}
 
 		void json(JsonValue record, RecordConsumer<? super JsonValue> emit) throws IOException {

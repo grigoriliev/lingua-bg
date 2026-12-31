@@ -331,3 +331,35 @@ Expect three lines, each ending in LF.
 
 For selected JSON Lines fields, follow the [two archive profiles](README.md#hunspell-archive-profiles).
 Each run reads one role and writes its own report.
+
+## Round-trip an XML entry
+
+Save as `target/Entry.java` and run `java -cp "$cp" target/Entry.java`
+with the JDK 21 setup above. Each matching entry is a standalone value.
+
+```java
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+import eu.ideya.lingua.bg.interchange.XmlFormatOptions;
+import eu.ideya.lingua.bg.interchange.XmlFormats;
+import eu.ideya.lingua.bg.interchange.XmlName;
+import java.io.ByteArrayInputStream;
+import java.util.List;
+
+class Entry {
+	public static void main(String[] args) throws Exception {
+		var path = List.of(new XmlName("lex"), new XmlName("urn:bg", "entry"));
+		var formats = XmlFormats.registry(new XmlFormatOptions(8192, 8, path, null));
+		var reader = formats.reader(XmlFormats.XML).orElseThrow();
+		var writer = formats.writer(XmlFormats.XML).orElseThrow();
+		String xml = "<lex xmlns:b='urn:bg'><b:entry>книга</b:entry></lex>";
+		reader.read(new ByteArrayInputStream(xml.getBytes(UTF_8)),
+			entry -> writer.write(List.of(entry), System.out));
+	}
+}
+```
+
+Expect `<n1:entry xmlns:n1="urn:bg">книга</n1:entry>` without a final newline.
+For several entries in one document, open one session with a wrapper.
+See [XML rules](README.md#xml), [XML profiles](README.md#xml-profiles)
+and [extract options](README.md#extract-command).

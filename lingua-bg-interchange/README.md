@@ -13,14 +13,14 @@ path="$jar:$(cat lingua-bg-interchange/target/cp.txt)"
 ```
 
 The examples use a Unix shell. Include every runtime dependency on both launch paths, including Gson 2.15.0
-and its Error Prone annotations dependency. Regenerate `cp.txt` after upgrading.
+and its Error Prone annotations dependency, Woodstox 7.1.1 and Stax2 API 4.2.2. Include java.xml in custom runtime images. Regenerate `cp.txt` after upgrading.
 
 ## Read and write built-in formats
 
-Use `BuiltInFormats.registry()` for all eight formats or pass both
-`TextFormatOptions` and `JsonFormatOptions` to configure the families.
+Use `BuiltInFormats.registry()` for all nine formats or pass both
+`TextFormatOptions` and `JsonFormatOptions` with optional third argument `XmlFormatOptions` for [XML](#xml).
 `JsonFormats.registry()` provides [JSON and JSON Lines](#json-and-json-lines).
-All eight keys support readers, iterable writers and session writers.
+All nine keys support readers, iterable writers and session writers.
 
 ### Hunspell files
 
@@ -388,7 +388,7 @@ java --module-path "$path" -m "$module/$module.LinguaBGInterchange" formats
 Both commands exit with status 0 and leave standard error empty. `--help`
 prints usage. `formats` lists one identifier per line in sorted order followed
 by a space and `read`, `write` or `read,write`. **Breaking change** for scripts
-that expected six lines or the old help text. Discovery now prints eight lines.
+that expected eight lines or the old help text. Discovery now prints nine lines.
 
 ```text
 conllu read,write
@@ -399,6 +399,7 @@ json read,write
 jsonl read,write
 text read,write
 tsv read,write
+xml read,write
 ```
 
 The CLI supports discovery, inspection, inventory and [profile extraction](#extract-command).
@@ -637,7 +638,13 @@ decimal integers. Preserve this order and omit inapplicable options.
 2. `reader` then `writer` each have `format`, `encoding` (UTF-8), `maxRecordBytes`.
    For CSV and TSV append `maxFields`. For Hunspell, CoNLL-U, text, CSV and TSV readers append
    `stripInitialBom`. For JSON and JSON Lines append `maxDepth`, then for
-   JSON alone append `mode`.
+   JSON alone append `mode`. XML appends `maxDepth`, then `recordPathSha256`
+   for input or `wrapperSha256` for output. Use null in document mode.
+   Otherwise hash the compact JSON array of expanded path names or the
+   single wrapper name as a JSON string without LF. Pass independent XML
+   input and output options after the report stream in `Extraction.run`.
+   Only selected records count as decoded. Positions restart per payload.
+   Wrapper bytes affect output identity and never count as accepted records.
 3. `transform` has `id`, nullable `revision` and nullable `settingsSha256`
    from the declarations.
 
@@ -682,9 +689,10 @@ No exponents or fractions are allowed for integers.
 | Section | Required | Optional settings and defaults |
 | --- | --- | --- |
 | `container` | none | `outer` defaults to `AUTO` or use `PLAIN`, `GZIP`, `BZIP2`, `XZ`, `ZIP`, `TAR`. `members` is an array of nonempty exact names outermost first, default `[]` for all. `maxDepth` 8, `maxEntries` 100000, `maxBytes` 8589934592 include skipped entries under [container rules](#local-containers). |
-| `input` | `format` | All eight formats accept `maxRecordBytes` 8388608. |
+| `input` | `format` | All nine formats accept `maxRecordBytes` 8388608. |
 | `hunspell-aff`, `hunspell-dic`, `conllu`, `text`, `csv`, `tsv` | | `stripInitialBom` false |
 | `csv`, `tsv` | | `header` false, `maxFields` 65536 |
+| `xml` | | `maxDepth` 64 and optional absolute `recordPath`. See [XML profiles](#xml-profiles). |
 | `json`, `jsonl` | | `maxDepth` 128. Only `json` accepts `mode`, either `DOCUMENT` (default) or `ARRAY_ELEMENTS`. |
 
 `fields` is a nonempty array. Each object needs a unique nonblank string
@@ -871,3 +879,145 @@ accepted. The three lines in `rules.jsonl` retain the declared rule.
 {"kind":"class","source":"SFX A Y 1"}
 {"kind":"rule","source":"SFX A а и а is:pl"}
 ```
+
+## XML
+
+Use `XmlFormats.XML` for immutable `XmlElement` records. Each has an
+`XmlName(namespaceUri, localName)`, a map of attribute names to strings and
+ordered `XmlContent` children (elements or `XmlContent.Text`). Empty URI means
+no namespace. Adjacent text merges, empty text disappears and duplicate
+children stay in order.
+
+The default writer holds exactly one root until finish. A second root or
+finishing empty fails. With a Java wrapper name, accepted elements are
+written immediately under that root. For example, two empty `e` elements
+under `records` give `<records><e></e><e></e></records>`. Zero give
+`<records></records>`. Only finish closes the wrapper. Closing a session
+abandons pending bytes. Discard partial output on failure.
+
+Serialization uses UTF-8, explicit end tags, no BOM, declaration, indentation
+or final newline. Each start tag declares its own nonempty namespace URIs
+in code point order as n1, n2, … except for the predefined xml prefix.
+Attributes follow in expanded-name code point order, each preceded by a
+space with double quotes and no spaces around equals. Escape &, < and >
+as named references, CR as `&#xD;`, and attribute quotes, tabs and LF as
+`&quot;`, `&#x9;` and `&#xA;`. For example, the standalone value
+`<a>ѝ</a>` takes nine bytes. Invalid XML names, reserved bindings or
+illegal characters fail with UNREPRESENTABLE, malformed UTF-16 with ENCODING.
+
+Read one well-formed namespace-aware XML 1.0 document per payload, in strict
+UTF-8 with at most one leading BOM and a compatible declaration. DTDs,
+undeclared entities and external access are forbidden. Schema hints and
+XInclude elements stay ordinary data. Comments, processing instructions,
+prefix spelling, namespace declarations and CDATA boundaries disappear.
+Keep parsed whitespace and character references as text. Detached elements
+retain resolved names and their own attributes. Inherited language, base URI
+and prefix bindings inside string values are lost. Preserve the source for replay.
+
+`XmlFormats.registry()` waits for complete validation before delivering
+the root. Pass `XmlFormatOptions(maxRecordBytes, maxDepth, recordPath, wrapper)`
+to `registry` for custom settings. An empty Java path means document mode.
+A nonempty path matches the root and exact successive direct children by
+URI and local name, case sensitively. Each match is delivered at its closing
+tag, even a root match. Zero matches succeed. A malformed tail still fails.
+The path applies only on input and the wrapper only on output.
+
+Each record may use 8388608 bytes by default, measured as the standalone
+serialization above in both directions. Thus `<a>&#x45D;</a>` also costs nine.
+Each record allows 65536 elements, attributes and text runs combined.
+Depth starts at one, defaults to 64 and can reach 128 in Java. Include
+skipped nodes and any wrapper in depth. Bound each tag (also after encoding),
+comment, processing instruction, declaration, CDATA section and reference
+to 1048576 bytes and each start tag to 1024 attributes including declarations.
+Wrapper bytes are separate. Container budgets still apply across the visit.
+A `RecordFormatException` identifies xml and the one-based attempted record
+per payload or output session. Malformed input gives SYNTAX, invalid UTF-8
+ENCODING and excess size or depth LIMIT. Caller streams stay open and unflushed.
+
+
+### XML profiles
+
+A version 1 XML input accepts only `format`, `maxDepth`, `maxRecordBytes` and
+`recordPath`. Omit the path for one document or supply a nonempty array
+no longer than the depth limit. Write names as an unprefixed local name
+for no namespace or `{URI}local` with a nonempty URI. Split at the final
+closing brace. Compare literally, including slashes inside URIs. Prefixes,
+wildcards and XPath expressions are invalid.
+
+Each target takes exactly one selector.
+
+- `path` navigates the ordered object with `name`, `attributes` and `content`.
+  Names use the same expanded spelling. Attribute keys follow code point
+  order. Content holds text strings and child objects in order. Use string
+  keys and zero-based array indices. Missing values fail mapping.
+- `texts` walks relative direct-child names and returns every match’s
+  descendant text in order, preserving whitespace, duplicates and empty
+  strings. No matches give `[]`. An empty selector returns the current
+  element’s text in a one-item array.
+
+Let `demo.zip` contain `data/words.xml` with these contents.
+
+```xml
+<lex xmlns="urn:bg">
+  <entry xml:id="e1">
+    <form>к<b>ни</b>га</form>
+    <form>книги</form>
+  </entry>
+  <entry xml:id="e2"><form>език</form></entry>
+</lex>
+```
+
+Save this profile as `entries.json`.
+
+```json
+{
+  "schemaVersion": 1, "id": "bg-xml", "version": "1",
+  "resource": {"id": "demo"},
+  "container": {"members": ["data/words.xml"]},
+  "input": {"format": "xml", "recordPath": ["{urn:bg}lex", "{urn:bg}entry"]},
+  "fields": [
+    {"target": "id", "path": ["attributes", "{http://www.w3.org/XML/1998/namespace}id"]},
+    {"target": "forms", "texts": ["{urn:bg}form"]}
+  ]
+}
+```
+
+With the classpath variables from [discovery](#discover-packaged-formats),
+run in a fresh directory containing those files.
+
+```sh
+java -cp "$path" "$main" extract --profile entries.json --input demo.zip --output entries.jsonl --report report.jsonl --records
+```
+
+Expect two LF-terminated lines in `entries.jsonl`.
+
+```jsonl
+{"id":"e1","forms":["книга","книги"]}
+{"id":"e2","forms":["език"]}
+```
+
+The separate report shows one payload, two decoded, two completed, zero
+filtered and two accepted. Only record mode exposes positions. Selection
+and field names contribute to hashes and stay out of reports. Keep the
+profile private for replay. For plain input omit `container`.
+
+For a document example save this as `document.json` and write exactly
+`<w z="2" a="1">а<b/>б</w>` to `word.xml`.
+
+```json
+{"schemaVersion":1,"id":"xml","version":"1","resource":{"id":"demo"},
+ "input":{"format":"xml"},"fields":[{"target":"node","path":[]}]}
+```
+
+```sh
+java -cp "$path" "$main" extract --profile document.json --input word.xml --output word.jsonl --report summary.jsonl
+```
+
+Expect one acceptance in the summary and one line in `word.jsonl`.
+
+```jsonl
+{"node":{"name":"w","attributes":{"a":"1","z":"2"},"content":["а",{"name":"b","attributes":{},"content":[]},"б"]}}
+```
+
+The JSON Lines writer applies its own depth and byte limits after projection.
+See [extract](#extract-command) for publication and failure rules.

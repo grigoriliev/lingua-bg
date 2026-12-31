@@ -58,10 +58,23 @@ final class ExtractionReport implements AutoCloseable {
 		return bytes.finish();
 	}
 
-	private static ObjectValue codec(ExtractionRequest.Codec<?> codec, boolean input) {
+	private static ObjectValue codec(
+		ExtractionRequest.Codec<?> codec, boolean input, XmlFormatOptions xml
+	) throws IOException {
 		String format = codec.format().id();
 		var fields = new Fields().add("format", format).add("encoding", "UTF-8");
-		if(format.equals("json") || format.equals("jsonl")) {
+		if(format.equals("xml")) {
+			fields.add("maxRecordBytes", xml.maxRecordBytes()).add("maxDepth", xml.maxDepth());
+			if(input) {
+				var names = xml.recordPath().stream()
+					.<JsonValue>map(name -> new StringValue(name.expanded())).toList();
+				fields.add("recordPathSha256", names.isEmpty() ? null : hash(new ArrayValue(names)));
+			} else {
+				var wrapper = xml.wrapper();
+				fields.add("wrapperSha256", wrapper == null ? null :
+					hash(new StringValue(wrapper.expanded())));
+			}
+		} else if(format.equals("json") || format.equals("jsonl")) {
 			var json = codec.json();
 			fields.add("maxRecordBytes", json.maxRecordBytes()).add("maxDepth", json.maxDepth());
 			if(format.equals("json")) fields.add("mode", json.mode());
@@ -76,7 +89,9 @@ final class ExtractionReport implements AutoCloseable {
 		return fields.build();
 	}
 
-	private static ObjectValue settings(ExtractionRequest<?, ?> request) throws IOException {
+	private static ObjectValue settings(
+		ExtractionRequest<?, ?> request, XmlFormatOptions input, XmlFormatOptions output
+	) throws IOException {
 		var options = request.container();
 		var names = options.members().stream().<JsonValue>map(StringValue::new).toList();
 		var container = new Fields().add("outer", options.outer())
@@ -87,8 +102,8 @@ final class ExtractionReport implements AutoCloseable {
 			.add("revision", d.transformRevision())
 			.add("settingsSha256", d.transformSettingsSha256());
 		return new Fields().add("container", container.build())
-			.add("reader", codec(request.reader(), true))
-			.add("writer", codec(request.writer(), false))
+			.add("reader", codec(request.reader(), true, input))
+			.add("writer", codec(request.writer(), false, output))
 			.add("transform", transform.build()).build();
 	}
 
@@ -104,7 +119,9 @@ final class ExtractionReport implements AutoCloseable {
 		broken = false;
 	}
 
-	String start(ExtractionRequest<?, ?> request) throws IOException {
+	String start(
+		ExtractionRequest<?, ?> request, XmlFormatOptions input, XmlFormatOptions output
+	) throws IOException {
 		var d = request.declared();
 		var declared = new Fields().add("resourceId", d.resourceId()).add("release", d.release())
 			.add("sourceRef", d.sourceRef()).add("rightsRef", d.rightsRef())
@@ -116,7 +133,7 @@ final class ExtractionReport implements AutoCloseable {
 		if(version == null) version = Extraction.class.getPackage().getImplementationVersion();
 		var runtime = new Fields().add("javaVersion", Runtime.version().toString())
 			.add("interchangeVersion", version);
-		var settings = settings(request);
+		var settings = settings(request, input, output);
 		String config = hash(settings);
 		send(event("start").add("startedAt", clock.instant().toString()).add("mode", request.mode())
 			.add("declared", declared.build()).add("runtime", runtime.build())

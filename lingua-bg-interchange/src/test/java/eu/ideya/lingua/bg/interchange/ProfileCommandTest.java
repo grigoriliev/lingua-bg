@@ -225,4 +225,47 @@ class ProfileCommandTest extends ExtractionFixture {
 			assertEquals(2, end.getAsJsonObject("totals").get("accepted").getAsInt());
 		}
 	}
+
+	@Test
+	void xmlExamples() throws IOException {
+		var docs = Files.readString(Path.of("README.md")).split("### XML profiles")[1];
+		String xml = docs.split("```xml")[1].split("```")[0].strip();
+		String settings = docs.split("```json")[1].split("```")[0];
+		String expected = docs.split("```jsonl")[1].split("```")[0].stripLeading();
+		var item = new Item("data/words.xml", xml.getBytes(UTF_8));
+		Files.write(input, ArchiveTest.zip(item));
+		Files.writeString(profile, settings);
+		compareWithJava();
+		assertEquals(expected, data.text());
+		String plain = settings.replace("\"container\": {\"members\": [\"data/words.xml\"]},", "");
+		Files.writeString(profile, plain);
+		Files.writeString(input, xml);
+		compareWithJava();
+		assertEquals(expected, data.text());
+		Files.writeString(input, "<lex/>");
+		compareWithJava();
+		assertEquals(0, data.size());
+		Files.writeString(input, xml + "<bad/>");
+		output = dir.resolve("late");
+		events = dir.resolve("failure");
+		invoke(1, command());
+		assertTrue(Files.notExists(output));
+		var end = ReportCheck.parse(Files.readString(events)).getLast();
+		assertEquals("READ", end.get("stage").getAsString());
+		assertEquals(2, end.getAsJsonObject("totals").get("completed").getAsInt());
+
+		String one = "<lex xmlns='urn:bg'><entry xml:id='e2'><form>език</form></entry></lex>";
+		Files.write(input, ArchiveTest.zip(item, new Item("other", one.getBytes(UTF_8))));
+		compareWithJava();
+		assertEquals(expected + expected.lines().toList().getLast() + "\n", data.text());
+		Files.writeString(profile, XmlProfileTest.DOCUMENT);
+		compareWithJava();
+		assertEquals(2, data.text().lines().count());
+		Files.writeString(input, one);
+		compareWithJava();
+		assertEquals(1, data.text().lines().count());
+		Files.delete(input);
+		Files.writeString(profile, plain.replace("\"texts\"", "\"header\""));
+		invoke(2, command());
+	}
 }

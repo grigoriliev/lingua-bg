@@ -38,9 +38,20 @@ final class ExtractionRun<I, O> {
 	ExtractionSummary execute(
 		OutputStream data, OutputStream events, UUID id, Clock clock
 	) throws IOException {
+		return execute(data, events, id, clock, XmlFormatOptions.DEFAULT, XmlFormatOptions.DEFAULT);
+	}
+
+	ExtractionSummary execute(
+		OutputStream data,
+		OutputStream events,
+		UUID id,
+		Clock clock,
+		XmlFormatOptions xmlReader,
+		XmlFormatOptions xmlWriter
+	) throws IOException {
 		report = new ExtractionReport(events, clock, id, request.mode());
 		try(var session = report) {
-			String config = session.start(request);
+			String config = session.start(request, xmlReader, xmlWriter);
 			var output = new ExtractionBytes(data);
 			ExtractionBytes.Source source;
 			try {
@@ -121,7 +132,15 @@ final class ExtractionRun<I, O> {
 			decoded = Math.incrementExact(decoded);
 			before = accepted;
 			stage = Stage.TRANSFORM;
-			transform.apply(value, emit);
+			try {
+				transform.apply(value, emit);
+			} catch(PayloadTransform.OutputLimit limit) {
+				stage = Stage.WRITE;
+				attempted = Math.incrementExact(accepted);
+				throw new RecordFormatException(
+					request.writer().format().id(), attempted, RecordFormatException.Reason.LIMIT
+				);
+			}
 			completed = Math.incrementExact(completed);
 			if(accepted == before) filtered = Math.incrementExact(filtered);
 			report.record(payloads, input, firstOutput(), outputCount());

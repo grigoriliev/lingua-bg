@@ -29,8 +29,9 @@ class BuiltInFormatsTest {
 		assertEquals(List.of("json", "jsonl"), ids(JsonFormats.registry()));
 		assertEquals(List.of("conllu"), ids(ConlluFormats.registry()));
 		assertEquals(List.of("hunspell-aff", "hunspell-dic"), ids(HunspellFormats.registry()));
+		assertEquals(List.of("xml"), ids(XmlFormats.registry()));
 		var all = List.of(
-			"conllu", "csv", "hunspell-aff", "hunspell-dic", "json", "jsonl", "text", "tsv"
+			"conllu", "csv", "hunspell-aff", "hunspell-dic", "json", "jsonl", "text", "tsv", "xml"
 		);
 		for(var key : List.of(
 			new ResourceFormat<>("hunspell-aff", HunspellDicRecord.class),
@@ -46,7 +47,7 @@ class BuiltInFormatsTest {
 		assertTrue(combined.writer(wrong).isEmpty());
 		assertTrue(combined.streamingWriter(wrong).isEmpty());
 		var keys = List.of(
-			ConlluFormats.CONLLU, HunspellFormats.AFF, HunspellFormats.DIC,
+			XmlFormats.XML, ConlluFormats.CONLLU, HunspellFormats.AFF, HunspellFormats.DIC,
 			TextFormats.CSV, TextFormats.TEXT, TextFormats.TSV, JsonFormats.JSON, JsonFormats.JSONL
 		);
 		for(var key : keys) {
@@ -54,7 +55,7 @@ class BuiltInFormatsTest {
 			var writer = combined.writer(key).orElseThrow();
 			assertSame(writer, combined.streamingWriter(key).orElseThrow());
 		}
-		for(String id : List.of("json", "tsv")) {
+		for(String id : List.of("json", "tsv", "xml")) {
 			var key = new ResourceFormat<>(id, String.class);
 			assertTrue(combined.reader(key).isEmpty());
 			assertTrue(combined.writer(key).isEmpty());

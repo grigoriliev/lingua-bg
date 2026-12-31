@@ -32,7 +32,11 @@ public record ExtractionRequest<I, O>(
 		}
 
 		ResourceRegistry registry() {
-			return BuiltInFormats.registry(text, json);
+			return registry(XmlFormatOptions.DEFAULT);
+		}
+
+		ResourceRegistry registry(XmlFormatOptions xml) {
+			return BuiltInFormats.registry(text, json, xml);
 		}
 	}
 

@@ -22,7 +22,7 @@ class CommandRunnerTest {
 			extract  Project a local resource to JSON Lines with a separate report.
 			formats  List format identifiers and supported directions (read,write).
 			Packaged Java readers and writers support conllu, csv, hunspell-aff, \
-			hunspell-dic, json, jsonl, text and tsv.
+			hunspell-dic, json, jsonl, text, tsv and xml.
 			inspect  Show outer layers through the first archive or payload only.
 			list     List payloads in order. Repeat --member NAME for exact nested selection.
 			Options  --outer auto|plain|gzip|bzip2|xz|zip|tar
@@ -42,6 +42,7 @@ class CommandRunnerTest {
 			jsonl read,write
 			text read,write
 			tsv read,write
+			xml read,write
 			""");
 	}
 

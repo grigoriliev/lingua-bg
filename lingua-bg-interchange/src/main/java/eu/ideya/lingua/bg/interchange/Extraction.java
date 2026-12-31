@@ -28,25 +28,43 @@ public final class Extraction {
 		OutputStream data,
 		OutputStream report
 	) throws IOException {
+		var defaults = XmlFormatOptions.DEFAULT;
+		return run(request, transform, data, report, defaults, defaults);
+	}
+
+	/**
+	 * Run with independent XML settings under the same stream and callback contract.
+	 * Only the XML reader uses the path. Only the XML writer uses the wrapper.
+	 */
+	public static <I, O> ExtractionSummary run(
+		ExtractionRequest<I, O> request,
+		RecordTransform<I, O> transform,
+		OutputStream data,
+		OutputStream report,
+		XmlFormatOptions input,
+		XmlFormatOptions output
+	) throws IOException {
 		requireNonNull(transform);
 		PayloadTransform<I, O> shared = transform::apply;
-		return runVisits(request, () -> shared, data, report);
+		return runVisits(request, () -> shared, data, report, input, output);
 	}
 
 	static <I, O> ExtractionSummary runVisits(
 		ExtractionRequest<I, O> request,
 		Supplier<PayloadTransform<I, O>> transform,
 		OutputStream data,
-		OutputStream report
+		OutputStream report,
+		XmlFormatOptions input,
+		XmlFormatOptions output
 	) throws IOException {
 		if(requireNonNull(data) == requireNonNull(report)) {
 			throw new IllegalArgumentException("Independent destinations required");
 		}
-		var reader = request.reader().registry().reader(request.reader().format())
+		var reader = request.reader().registry(input).reader(request.reader().format())
 			.orElseThrow(() -> new IllegalArgumentException("Unavailable reader"));
-		var writer = request.writer().registry().streamingWriter(request.writer().format())
+		var writer = request.writer().registry(output).streamingWriter(request.writer().format())
 			.orElseThrow(() -> new IllegalArgumentException("Unavailable writer"));
 		return new ExtractionRun<>(request, reader, transform, writer)
-			.execute(data, report, UUID.randomUUID(), Clock.systemUTC());
+			.execute(data, report, UUID.randomUUID(), Clock.systemUTC(), input, output);
 	}
 }

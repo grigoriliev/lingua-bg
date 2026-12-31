@@ -2,7 +2,8 @@ schema: spec-driven
 skillsScope: project
 
 context: |
-  Lingua-BG manages Bulgarian lexical data and audits local Turtle labels. Interchange provides streaming UTF-8 text, CSV, TSV, CoNLL-U, Hunspell dictionary and affix, JSON and JSON Lines handlers, custom record registration and bounded local container traversal. Java callers can opt into extraction provenance with a separate versioned JSON Lines report. Version 1 resource profiles project selected fields to JSON Lines through Java or the local extract command with a separate report.
+  Lingua-BG manages Bulgarian lexical data and audits local Turtle labels. Interchange provides streaming UTF-8 text, CSV, TSV, CoNLL-U, Hunspell dictionary and affix, XML, JSON and JSON Lines handlers, custom record registration and bounded local container traversal. Java callers can opt into extraction provenance with a separate versioned JSON Lines report. Version 1 resource profiles project selected fields to JSON Lines through Java or the local extract command with a separate report.
+  XML uses java.xml and Woodstox internally. Check bounded name retention on parser upgrades.
   Read ARCHITECTURE.md for exported contracts, packed UIDs and ordered lexemes.
   Follow DEVELOPMENT.md for reactor and standalone Maven builds and smoke checks.
   Develop and test on JDK 21. Compile Core for Java 11, Audit, Interchange and all tests for Java 21.

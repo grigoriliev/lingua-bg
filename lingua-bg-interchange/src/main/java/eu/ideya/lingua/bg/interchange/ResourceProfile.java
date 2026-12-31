@@ -28,6 +28,7 @@ public final class ResourceProfile {
 	final String format;
 	final TextFormatOptions text;
 	final JsonFormatOptions json;
+	final XmlFormatOptions xml;
 	final boolean header;
 	final List<Field> fields;
 
@@ -63,7 +64,21 @@ public final class ResourceProfile {
 		header = row && input.flag("header");
 		var t = TextFormatOptions.DEFAULT;
 		var j = JsonFormatOptions.DEFAULT;
+		var x = XmlFormatOptions.DEFAULT;
 		switch(format) {
+			case "xml" -> {
+				text = t;
+				json = j;
+				var path = input.take("recordPath");
+				var names = path == null ? List.<XmlName>of() : xmlNames(path);
+				if(path != null && names.isEmpty()) throw invalid();
+				x = new XmlFormatOptions(
+					(int) input.limit("maxRecordBytes", x.maxRecordBytes()),
+					(int) input.limit("maxDepth", x.maxDepth()),
+					names,
+					null
+				);
+			}
 			case "hunspell-aff", "hunspell-dic", "conllu", "text", "csv", "tsv" -> {
 				text = new TextFormatOptions(
 					input.flag("stripInitialBom"),
@@ -82,6 +97,7 @@ public final class ResourceProfile {
 			}
 			default -> throw invalid();
 		}
+		xml = x;
 		input.finish();
 		fields = fields(array(root.take("fields")));
 		declared = new ExtractionDeclaration(
@@ -126,9 +142,27 @@ public final class ResourceProfile {
 		return result;
 	}
 
+	private static List<XmlName> xmlNames(JsonValue value) throws ProfileException {
+		var names = new ArrayList<XmlName>();
+		for(var step : array(value)) {
+			String raw = stringValue(step);
+			int split = raw.lastIndexOf('}');
+			XmlName name;
+			if(raw.startsWith("{")) {
+				if(split < 2) throw invalid();
+				name = new XmlName(raw.substring(1, split), raw.substring(split + 1));
+			} else {
+				name = new XmlName(raw);
+			}
+			if(!XmlEncoding.valid(name)) throw invalid();
+			names.add(name);
+		}
+		return names;
+	}
+
 	private List<Field> fields(List<JsonValue> values) throws ProfileException {
 		if(values.isEmpty()) throw invalid();
-		String selector = switch(format) {
+		String standard = switch(format) {
 			case "text" -> "line";
 			case "csv", "tsv" -> header ? "column" : "index";
 			default -> "path";
@@ -139,6 +173,8 @@ public final class ResourceProfile {
 			var field = new Properties(item);
 			var target = field.string("target");
 			if(target.isBlank() || !targets.add(target)) throw invalid();
+			String selector = format.equals("xml") && field.remaining.containsKey("texts")
+				? "texts" : standard;
 			var value = field.take(selector);
 			switch(selector) {
 				case "line" -> {
@@ -148,6 +184,7 @@ public final class ResourceProfile {
 					if(stringValue(value).isEmpty()) throw invalid();
 				}
 				case "index" -> integer(value, 1, text.maxFields());
+				case "texts" -> xmlNames(value);
 				case "path" -> {
 					for(var step : array(value)) {
 						if(!(step instanceof StringValue)) integer(step, 0, Integer.MAX_VALUE);

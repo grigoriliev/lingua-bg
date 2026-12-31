@@ -129,7 +129,7 @@ Duplicate diagnostics are expected. Successful assertions produce no summary. Th
 
 ### Interchange smoke checks
 
-Run the [Interchange launch examples](lingua-bg-interchange/README.md) with the full Maven runtime path, including Commons Compress, XZ, Commons IO, Codec, Lang, Commons CLI, Gson 2.15.0 and Error Prone annotations. Compare classpath and module-path help, the eight `formats` lines (`conllu read,write`, `csv read,write`, `hunspell-aff read,write`, `hunspell-dic read,write`, `json read,write`, `jsonl read,write`, `text read,write`, `tsv read,write`) and the XZ inspection and listing. Check status 0 and empty standard error. Compile the example clients in a separate named module and run custom registration, the generated TSV archive example and both transfers in `Transfer.java`. Run `Combine.java` and check for `["и","ѝ","и"]` without a newline. Run the developer guide JSON example on JDK 21. Compare the CSV quoting and the ordered nonempty fields from the two archive members with the documented output. The container tests generate synthetic files in temporary directories, including ZIP capacity cases above 64 MiB.
+Run the [Interchange launch examples](lingua-bg-interchange/README.md) with the full Maven runtime path, including Commons Compress, XZ, Commons IO, Codec, Lang, Commons CLI, Woodstox 7.1.1, Stax2 API 4.2.2, Gson 2.15.0 and Error Prone annotations. Compare classpath and module-path help, the nine `formats` lines (`conllu read,write`, `csv read,write`, `hunspell-aff read,write`, `hunspell-dic read,write`, `json read,write`, `jsonl read,write`, `text read,write`, `tsv read,write`, `xml read,write`) and the XZ inspection and listing. Check status 0 and empty standard error. Compile the example clients in a separate named module and run custom registration, the generated TSV archive example and both transfers in `Transfer.java`. Run `Combine.java` and check for `["и","ѝ","и"]` without a newline. Run the developer guide JSON example on JDK 21. Compare the CSV quoting and the ordered nonempty fields from the two archive members with the documented output. The container tests generate synthetic files in temporary directories, including ZIP capacity cases above 64 MiB.
 
 Check incremental delivery in a separate JVM after compiling the tests.
 The producer emits 100000 distinct strings of at least 1024 ASCII characters.
@@ -174,7 +174,7 @@ Run the [Java example](lingua-bg-interchange/DEVELOPER_GUIDE.md#run-a-resource-p
 and [extract command](lingua-bg-interchange/README.md#extract-command) with
 fresh destinations. Compare exact data, configuration digest and totals on
 both launch paths. Expect separate run IDs. Repeat with `--records` to check
-header filtering. Help and usage include `extract`. Help now includes both Hunspell formats. Run the developer guide Hunspell example on JDK 21.
+header filtering. Help and usage include `extract`. Help includes XML and both Hunspell formats. Include java.xml in runtime images. Run the developer guide XML round trip on JDK 21. Run the developer guide Hunspell example on JDK 21.
 
 With the test classes and runtime path from the extraction check, run this
 probe from the root. Expect `40000` and `LIMIT`. It verifies a streaming digest
@@ -207,6 +207,20 @@ with incremental expectations. Expect `dic 40000` and `aff 40000`.
 mvn -f lingua-bg-interchange/pom.xml test-compile dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt
 dir=lingua-bg-interchange/target
 java -Xmx32m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.lingua.bg.interchange.HunspellHeapCheck
+```
+
+### XML heap check
+
+On JDK 21 from the root, run two extractions concurrently with a shared
+32 MiB heap. One immutable profile selects 50000 entries in a generated
+document over 40 MiB containing 500000 uniquely named skipped siblings.
+Both runs verify counts and an incremental SHA-256. Expect two lines of
+`50000`. Repeat this check on every XML parser upgrade.
+
+```sh
+mvn -f lingua-bg-interchange/pom.xml test-compile dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt
+dir=lingua-bg-interchange/target
+java -Xmx32m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" eu.ideya.lingua.bg.interchange.XmlHeapCheck
 ```
 
 ### Checking compiler settings
