@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "token": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}(?![\\s\\S])"
+    },
+    "text": {
+      "type": "string",
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*(?![\\s\\S])",
+      "allOf": [
+        {
+          "pattern": "[^ \\u1680\\u2000-\\u2006\\u2008-\\u200a\\u2028\\u2029\\u205f\\u3000]"
+        }
+      ]
+    },
+    "fields": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/token"
+      }
+    },
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "release",
+        "distribution",
+        "layer",
+        "method",
+        "certainty"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/token"
+        },
+        "release": {
+          "$ref": "#/$defs/token"
+        },
+        "distribution": {
+          "$ref": "#/$defs/token"
+        },
+        "layer": {
+          "$ref": "#/$defs/token"
+        },
+        "method": {
+          "$ref": "#/$defs/token"
+        },
+        "certainty": {
+          "enum": [
+            "confirmed",
+            "uncertain"
+          ]
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "source",
+    "rights",
+    "permissions",
+    "scope"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "release",
+        "distribution",
+        "layer",
+        "name",
+        "artifactSha256",
+        "family",
+        "layerStatus",
+        "ancestry",
+        "derivations"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/token"
+        },
+        "release": {
+          "$ref": "#/$defs/token"
+        },
+        "distribution": {
+          "$ref": "#/$defs/token"
+        },
+        "layer": {
+          "$ref": "#/$defs/token"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "artifactSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "maxLength": 64
+        },
+        "family": {
+          "$ref": "#/$defs/token"
+        },
+        "layerStatus": {
+          "enum": [
+            "resolved",
+            "unresolved"
+          ]
+        },
+        "ancestry": {
+          "enum": [
+            "original",
+            "unknown",
+            "derived"
+          ]
+        },
+        "derivations": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/link"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "ancestry": {
+            "const": "derived"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "derivations": {
+            "minItems": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "derivations": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    "rights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "credit",
+        "notices"
+      ],
+      "properties": {
+        "license": {
+          "$ref": "#/$defs/text"
+        },
+        "reviewReference": {
+          "type": "string",
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*(?![\\s\\S])"
+        },
+        "status": {
+          "enum": [
+            "reviewed",
+            "unresolved"
+          ]
+        },
+        "credit": {
+          "$ref": "#/$defs/text"
+        },
+        "notices": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 0,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "process": {
+          "type": "boolean"
+        },
+        "transform": {
+          "type": "boolean"
+        },
+        "retain": {
+          "type": "boolean"
+        },
+        "compare": {
+          "type": "boolean"
+        },
+        "trace": {
+          "type": "boolean"
+        },
+        "export": {
+          "type": "boolean"
+        },
+        "redistribute": {
+          "type": "boolean"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "allowedFields",
+        "retainRecordOrder",
+        "retainRecordIdentifiers",
+        "retainSourcePositions"
+      ],
+      "properties": {
+        "language": {
+          "$ref": "#/$defs/token"
+        },
+        "allowedFields": {
+          "$ref": "#/$defs/fields"
+        },
+        "operationFields": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "process": {
+              "$ref": "#/$defs/fields"
+            },
+            "transform": {
+              "$ref": "#/$defs/fields"
+            },
+            "retain": {
+              "$ref": "#/$defs/fields"
+            },
+            "compare": {
+              "$ref": "#/$defs/fields"
+            },
+            "trace": {
+              "$ref": "#/$defs/fields"
+            },
+            "export": {
+              "$ref": "#/$defs/fields"
+            },
+            "redistribute": {
+              "$ref": "#/$defs/fields"
+            }
+          }
+        },
+        "retainRecordOrder": {
+          "type": "boolean"
+        },
+        "retainRecordIdentifiers": {
+          "type": "boolean"
+        },
+        "retainSourcePositions": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

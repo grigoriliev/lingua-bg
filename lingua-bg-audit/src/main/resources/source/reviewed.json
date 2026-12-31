@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "demo-001",
+    "name": "Bulgarian Example Dictionary",
+    "release": "2.0",
+    "distribution": "demo-tsv",
+    "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "family": "demo-dictionary",
+    "layer": "lexical-annotations",
+    "layerStatus": "resolved",
+    "ancestry": "derived",
+    "derivations": [
+      {
+        "id": "parent-0",
+        "release": "1",
+        "distribution": "demo",
+        "layer": "annotations",
+        "method": "copy",
+        "certainty": "confirmed"
+      },
+      {
+        "id": "parent-1",
+        "release": "1",
+        "distribution": "demo",
+        "layer": "annotations",
+        "method": "merge",
+        "certainty": "uncertain"
+      }
+    ]
+  },
+  "rights": {
+    "license": "CC-BY-4.0",
+    "reviewReference": "demo-review-002",
+    "status": "reviewed",
+    "credit": "Synthetic example",
+    "notices": [
+      "Keep this notice"
+    ]
+  },
+  "permissions": {
+    "process": true,
+    "transform": true,
+    "retain": true,
+    "compare": true,
+    "trace": true,
+    "export": true,
+    "redistribute": true
+  },
+  "scope": {
+    "language": "bg",
+    "allowedFields": [
+      "lemma"
+    ],
+    "retainRecordOrder": true,
+    "retainRecordIdentifiers": true,
+    "retainSourcePositions": true
+  }
+}

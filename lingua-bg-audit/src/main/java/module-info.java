@@ -1,4 +1,5 @@
 module eu.ideya.lingua.bg.audit {
+	requires com.google.gson;
 	requires eu.ideya.simplicity;
 	requires org.apache.commons.cli;
 	requires org.apache.commons.compress;

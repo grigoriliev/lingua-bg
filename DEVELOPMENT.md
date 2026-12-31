@@ -2,7 +2,7 @@
 
 ## Build from the repository root
 
-VERIFIED — [Core](lingua-bg-core/pom.xml), [Audit](lingua-bg-audit/pom.xml) and [Interchange](lingua-bg-interchange/pom.xml) are separate Maven projects under eu.ideya.lingua.bg at 0.1.0-SNAPSHOT. The root POM aggregates all three projects without parent inheritance. Each uses src/main/java including module-info.java. Only Core has src/main/resources. No tracked tests, generated sources, CI scripts or example datasets at c3c7330.
+VERIFIED — [Core](lingua-bg-core/pom.xml), [Audit](lingua-bg-audit/pom.xml) and [Interchange](lingua-bg-interchange/pom.xml) are separate Maven projects under eu.ideya.lingua.bg at 0.1.0-SNAPSHOT. The root POM aggregates all three projects without parent inheritance. Each uses src/main/java including module-info.java. Core and Audit have src/main/resources. No tracked tests, generated sources, CI scripts or example datasets at c3c7330.
 
 | Component | Production / test release | Compiler plugin | Javadoc / Site |
 | --- | --- | --- | --- |
@@ -64,6 +64,14 @@ The tests compile an external Java caller and launch the CLI in separate JVMs
 on the classpath and module path. They need no external data. Review the
 [fixture notes](lingua-bg-audit/src/test/resources/README.md) before changing
 an expected result. Repeat the packaged checks below after verification.
+
+Audit also tests manifest loading, authorization, failure privacy and
+[local inspection](lingua-bg-audit/README.md#local-inspection). Verify the
+four packaged examples with a Draft 2020-12 validator against
+`lingua-bg-audit/src/main/resources/source/manifest-v1.schema.json`.
+Only invalid.json should fail. Run the two Java examples and both CLI
+pairs in the Audit guide after standalone verification. Check the JAR for
+the schema and the runtime path for Gson 2.15.0.
 
 ## Smoke checks
 
