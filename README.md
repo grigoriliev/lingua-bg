@@ -8,6 +8,7 @@ Use JDK 21 for development and testing. Core supports Java 11 and later. Audit a
 Install the compatible Simplicity snapshot, then run `mvn clean verify` at the repository root to build all three modules. To build Interchange alone without Simplicity, run `mvn -f lingua-bg-interchange/pom.xml clean verify`. Start with the [build and smoke checks](DEVELOPMENT.md).
 
 - [Architecture and history](ARCHITECTURE.md) explains the module split, exported APIs, formats and known limits.
+- [Module roadmap](ROADMAP.md) proposes OpenSpec changes for counting stress marks, comparing archives and reviewing dictionary gaps.
 - [Interchange developer guide](lingua-bg-interchange/DEVELOPER_GUIDE.md) shows how to stream, filter and write records in Java.
 - [Resource profiles](lingua-bg-interchange/README.md#resource-profiles) project selected fields to JSON Lines from Java or the local `extract` command. Help and usage now include this command.
 - [Extraction provenance](lingua-bg-interchange/README.md#extraction-provenance) shows how Java callers can trace selected payloads and output ranges in a separate JSON Lines report.
