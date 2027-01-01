@@ -10,6 +10,7 @@ import eu.ideya.lingua.bg.audit.AuditCategory;
 import eu.ideya.lingua.bg.audit.AuditId;
 import eu.ideya.lingua.bg.audit.AuditRegistry;
 import eu.ideya.lingua.bg.audit.AuditResult;
+import eu.ideya.lingua.bg.audit.LexicalFeatureCoverage;
 import eu.ideya.lingua.bg.audit.LinguaBGAudit;
 import eu.ideya.lingua.bg.audit.SourceCollection;
 import eu.ideya.lingua.bg.audit.SourceVerification;
@@ -36,6 +37,16 @@ public class Caller {
 	}
 
 	public static void main(String[] args) throws Exception {
+		var root = Path.of("features");
+		try (var stream = Files.newInputStream(root.resolve("collection.json"))) {
+			var result = LexicalFeatureCoverage.profile(SourceCollection.load(stream), root);
+			var rows = result.inputs().getFirst();
+			assert rows.units().analysis() == 2;
+			assert rows.units().spelling() == 1;
+			assert result.inputs().getLast().units().form() == 2;
+		} catch (LexicalFeatureCoverage.Failure e) {
+			throw new AssertionError(e.code());
+		}
 		try (var input = Files.newInputStream(Path.of("forms.json"))) {
 			var summary = StressCoverage.count(SourceCollection.load(input), Path.of("forms"));
 			assert summary.equals(new Summary(2, 12, 8, 3, 0, 1, 0, 0, 0, 0, 0));

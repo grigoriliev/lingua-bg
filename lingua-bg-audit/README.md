@@ -700,3 +700,112 @@ mapping, followed by role, format (`TSV` or `XML`), extractionConfigSha256
 textBytes, positions, links and rowBytes. The profile pin covers the original
 bytes. Audit discards both extraction streams after checking totals and
 digests. Only JSON Lines findings require record events.
+
+## Lexical feature coverage
+
+Use a reviewed Bulgarian collection with version 1 profiles. Every input
+needs PROCESS and TRANSFORM for every target in local memory, with no record
+evidence. RETAIN, COMPARE and TRACE may be denied. Declare the same ordered
+targets in the collection and profile. Target names are case-sensitive and
+independent of source column and element names.
+
+| Targets | What to select |
+| --- | --- |
+| form (required), lemma | Supplied spellings |
+| pos, tag | Part of speech and source tag |
+| pronunciation, notation | Pronunciations and their shared notation |
+| syllabification | Supplied syllable divisions |
+| sense, translation, identifier | Entry or analysis annotations |
+| frequency, scale | One frequency and its scale |
+
+Notation requires pronunciation and scale requires frequency. For N targets
+pin TSV `maxFields` to N. Select N distinct column names with `header:true`
+or indices 1 through N without a header. Every payload needs exactly N cells
+per row, including its own header when enabled. For XML use only `texts`
+selectors relative to each selected entry or the document root.
+
+Each TSV data row counts as one analysis and each selected XML record as
+one entry. Count nonblank lemma and form occurrences independently, including
+duplicates. Empty and Unicode White_Space-only strings count as blanks.
+An absent XML element contributes no occurrence. Exact form spellings retain
+case, stress and whitespace. Each input may hold 100000 distinct spellings
+and 16777216 UTF-8 bytes of distinct spelling text. Duplicates still count at
+either limit. Exceeding either limit or overflowing a counter fails with
+`LIMIT` without writing any spellings to disk.
+
+Annotations measure presence once per analysis or entry. Repeated values
+never pair by position. Verify that one notation applies to all pronunciations
+and one scale to the single frequency in that parent. Distinct nonblank
+notations, scales or frequencies conflict for the applicable pair. A present
+base without a qualifier is unverified. A missing base excludes its qualifier
+as inapplicable. Zero counts as supplied. Stress uses the [stress rules](#stress-coverage)
+per selected form, including blanks. It implies no pronunciation. These counts
+say nothing about tag accuracy, phonetic validity or comparability of scales.
+
+### Run the profiler
+
+From the repository root after verification on JDK 25, generate the two
+reviewed inputs and run the same command on either launch path.
+
+```sh
+work=$(mktemp -d)
+root="$work/features"
+python3 lingua-bg-audit/example.py "$root" --features
+dir=lingua-bg-audit/target
+path="$dir/lingua-bg-audit-0.1.0-SNAPSHOT.jar:$(cat "$dir/runtime-path.txt")"
+main=eu.ideya.lingua.bg.audit.LinguaBGAudit
+java -cp "$path" "$main" profile --collection "$root/collection.json" --root "$root"
+java --module-path "$path" --add-modules ALL-MODULE-PATH \
+  -m "eu.ideya.lingua.bg.audit/$main" profile --collection "$root/collection.json" --root "$root"
+```
+
+Status 0 writes one compact UTF-8 JSON line to stdout with `schemaVersion` 1,
+`collectionId` and `inputs` in declaration order. Each input contains
+
+- `inputId` and `progress` with payloads, decoded, completed, filtered and accepted.
+- `units` with analysis, entry, lemma, form, spelling, paradigm, multiword,
+  title and subword. Unmeasured counts are null.
+- `blanks` with lemma and form, then `features` with pos, tag, stress,
+  pronunciation, notation, syllabification, sense, translation, identifier,
+  frequency and scale. Unmapped annotations are null. Measured features
+  contain unit, eligible, observed, missing, unverified, conflicting and
+  excluded. The four dispositions sum to eligible. Excluded holds counts by
+  reason, including zeros, or an empty object when no reasons apply.
+
+Expect `rows` to have three decoded and completed, one filtered header, two
+accepted analyses, two observed POS values and one spelling. In `entries`
+expect one entry, two forms, one marked and one unmarked, and one missing tag.
+
+Status 1 leaves stdout empty. For example, a short row after a header and
+one valid row yields this stderr line. Progress is null when no trustworthy
+failure totals exist. The unread remainder is unknown.
+
+```json
+{"schemaVersion":1,"code":"RECORD_FAILED","progress":{"payloads":1,"decoded":3,"completed":2,"filtered":1,"accepted":1},"unread":null}
+```
+
+Use exactly the two local arguments in order. Other syntax, stdin and URLs
+produce status 2 and only the usage line on stderr.
+
+### Java profiling
+
+Run this example with assertions enabled in the parent directory of the
+generated `features` tree. It uses only JDK and exported Audit types.
+
+```java
+var root = Path.of("features");
+try (var stream = Files.newInputStream(root.resolve("collection.json"))) {
+    var result = LexicalFeatureCoverage.profile(SourceCollection.load(stream), root);
+    var rows = result.inputs().getFirst();
+    assert rows.units().analysis() == 2;
+    assert rows.units().spelling() == 1;
+    assert result.inputs().getLast().units().form() == 2;
+} catch (LexicalFeatureCoverage.Failure e) {
+    throw new AssertionError(e.code());
+}
+```
+
+The collection loader borrows the stream. Audit owns the files and sinks
+opened during profiling. Keep the local root stable throughout. Results are
+immutable and ordered. On failure, `code()` is safe to report and
+`progress()` is null unless a trusted extraction failure supplied counters.

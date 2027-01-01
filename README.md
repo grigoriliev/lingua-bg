@@ -11,6 +11,7 @@ Install the compatible Simplicity snapshot, then run `mvn clean verify` at the r
 - [Bulgarian stress](lingua-bg-core/README.md#bulgarian-stress) shows how to compare spellings and read marked vowel positions in Java 11.
 - [Module roadmap](ROADMAP.md) tracks stress coverage, archive comparisons and dictionary gap reviews.
 - [Interchange developer guide](lingua-bg-interchange/DEVELOPER_GUIDE.md) shows how to stream, filter and write records in Java.
+- [Lexical feature coverage](lingua-bg-audit/README.md#lexical-feature-coverage) counts analyses, entries, forms, exact spellings and supplied annotations in reviewed TSV and XML.
 - [Resource profiles](lingua-bg-interchange/README.md#resource-profiles) project selected fields to JSON Lines from Java or the local `extract` command. Help and usage now include this command.
 - [Extraction provenance](lingua-bg-interchange/README.md#extraction-provenance) shows how Java callers can trace selected payloads and output ranges in a separate JSON Lines report.
 - [Dictionary lookup](openspec/specs/dictionary-lookup/spec.md) and [RDF label auditing](openspec/specs/rdf-label-audit/spec.md) describe selected observable behavior.

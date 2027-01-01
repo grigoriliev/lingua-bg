@@ -360,30 +360,20 @@ installed Core and Interchange artifacts.
 
 ### P1 · `profile-lexical-features`
 
-**Audit · needs M1 · exploratory**
+**Implemented in Audit** · [Lexical feature coverage](lingua-bg-audit/README.md#lexical-feature-coverage)
 
-Start with a TSV containing lemma, form, POS and a source tag. Reuse
-[profiles](openspec/specs/resource-profiles/spec.md) for field selection.
-In Audit, expand repeated fields to typed observations. Keep the distinction
-between a spelling, lemma, entry, inflected form, paradigm, multiword unit,
-title and subword. Count only the units the input identifies. Add XML,
-JSON and CoNLL-U mappings as selected layers demand them.
+Reviewed TSV counts analyses with strict column width. Two rows can yield two
+analyses of one spelling after filtering the header. XML counts entries and
+expands selected forms and lemmas independently. Both count occurrences and
+exact form spellings per input. Stress uses form candidates. Other supplied
+annotations use the parent analysis or entry, including pronunciation with
+notation and frequency with scale. A fatal read leaves the unread remainder
+unknown and withholds all lexical counts.
 
-For each source, unit and feature, report eligible and observed counts,
-exclusions and reasons. Include morphology, stress, pronunciation and its
-notation, syllabification, senses, translations, identifiers and frequency
-with its scale. Separate missing, unverified, inapplicable and conflicting
-evidence. Keep unmeasured features explicit. Never generate missing marks,
-phonemes or syllables. Check that permitted sources really supply comparable
-stress evidence before planning a retrieval comparison.
-
-**Done when** a TSV header and two rows with the same spelling and different
-POS tags give two analyses, one spelling and one filtered header. For an
-XML adapter check one entry with two forms. For CoNLL-U count integer word
-rows separately from ranges and empty nodes. Keep FORM and LEMMA distinct.
-Reject unsupported extra columns explicitly. A fatal read error leaves the
-unread remainder unknown. Report progress and the failure without claiming a
-complete reject rate. See [extraction accounting](openspec/specs/extraction-provenance/spec.md).
+Defer JSON and CoNLL-U adapters until a reviewed layer needs them. For
+CoNLL-U distinguish integer word rows, ranges and empty nodes and keep FORM
+and LEMMA separate. Paradigms, multiword units, titles and subwords remain
+unmeasured. Review comparability of stress evidence before retrieval studies.
 
 ### P2 · `compare-lexical-inventories`
 

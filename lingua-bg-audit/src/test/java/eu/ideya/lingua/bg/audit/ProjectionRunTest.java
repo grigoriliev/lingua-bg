@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ProjectionRunTest {
 	@TempDir Path work;
@@ -41,8 +43,12 @@ class ProjectionRunTest {
 		report = events.toString(UTF_8);
 	}
 
+	private boolean features;
+
 	void replay(Mode mode, String events, String values) throws Exception {
-		var run = new ProjectionRun(input, file, new StressCounts(), mode);
+		ProjectionEvidence run = features
+			? new FeatureRun(file, true, new FeatureCounts(false, List.of("form")))
+			: new ProjectionRun(input, file, new StressCounts(), mode);
 		var frames = new ProjectionSink(run::data);
 		try (var trace = new ProjectionSink(run::event);
 			 var out = new DigestOutputStream(frames, run.digest)) {
@@ -61,14 +67,18 @@ class ProjectionRunTest {
 		assertThrows(IOException.class, () -> frames.write(0));
 	}
 
-	@Test
-	void summary() throws Exception {
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	void summary(boolean features) throws Exception {
+		this.features = features;
 		extract(Mode.SUMMARY);
 		replay(Mode.SUMMARY, report, data);
 		for (var bad : List.of(
 			report.replace("\"seq\":2", "\"seq\":4"),
 			report.replace("SUMMARY", "RECORDS"),
 			report.replace(summary.inputSha256(), "wrong"),
+			report.replace("\"outputBytes\":" + summary.outputBytes(), "\"outputBytes\":0"),
+			report.replace("\"payloads\":1", "\"payloads\":-1"),
 			report.replace(summary.outputSha256(), "wrong"),
 			report.replace(summary.configSha256(), "0".repeat(64)),
 			report.replace("\"decoded\":3", "\"decoded\":2"),

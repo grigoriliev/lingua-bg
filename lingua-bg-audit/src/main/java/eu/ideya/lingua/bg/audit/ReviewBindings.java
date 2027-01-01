@@ -81,7 +81,7 @@ final class ReviewBindings {
 		preflight(collection, Use.COUNT);
 	}
 
-	enum Use { VERIFY, COUNT, AGGREGATE, TSV, JSONL }
+	enum Use { VERIFY, PROFILE, COUNT, AGGREGATE, TSV, JSONL }
 
 	String preflight(SourceCollection collection, Use use) throws VerificationException {
 		String role = null;
@@ -107,7 +107,10 @@ final class ReviewBindings {
 					targets.add(field.getAsJsonObject().get("target").getAsString());
 				}
 				require(targets.equals(entry.fields()));
-				if (use != Use.VERIFY) {
+				if (use == Use.PROFILE) {
+					require(entry.language().equals("bg"));
+					features(loaded, targets);
+				} else if (use != Use.VERIFY) {
 					require(entry.language().equals("bg") && targets.size() == 1);
 					if (role == null) role = targets.getFirst();
 					StressComparison.checkRole(role);
@@ -119,7 +122,7 @@ final class ReviewBindings {
 				// A persistent destination also requires RETAIN under ScopeValidator.
 				var operations = switch (use) {
 					case VERIFY -> Map.of(PROCESS, fields, TRACE, fields);
-					case COUNT -> Map.of(PROCESS, fields, TRANSFORM, fields);
+					case PROFILE, COUNT -> Map.of(PROCESS, fields, TRANSFORM, fields);
 					case AGGREGATE -> Map.of(PROCESS, fields, TRANSFORM, fields, COMPARE, fields);
 					case TSV, JSONL -> Map.of(
 						PROCESS, fields, TRANSFORM, fields, COMPARE, fields, TRACE, fields
@@ -130,7 +133,7 @@ final class ReviewBindings {
 					entry.language(),
 					operations,
 					use == Use.JSONL ? UsagePolicy.Evidence.RECORD_LINKS : UsagePolicy.Evidence.NONE,
-					use == Use.COUNT || use == Use.AGGREGATE
+					use == Use.PROFILE || use == Use.COUNT || use == Use.AGGREGATE
 						? ScopeValidator.Destination.MEMORY : LOCAL
 				);
 				ScopeValidator.check(manifest, request);
@@ -162,6 +165,44 @@ final class ReviewBindings {
 			profile.get("id").getAsString(),
 			profile.get("version").getAsString(),
 			options(profile.getAsJsonObject("container"))
+		);
+	}
+
+	record Features(
+		ResourceProfile profile, ContainerOptions container, boolean xml, boolean header
+	) {}
+
+	Features features(Input entry) throws VerificationException {
+		return features(profile(entry), entry.fields());
+	}
+
+	private static Features features(Profile loaded, List<String> targets) {
+		require(targets.contains("form"));
+		require(Set.of(
+			"form", "lemma", "pos", "tag", "pronunciation", "notation", "syllabification",
+			"sense", "translation", "identifier", "frequency", "scale"
+		).containsAll(targets));
+		require(!targets.contains("notation") || targets.contains("pronunciation"));
+		require(!targets.contains("scale") || targets.contains("frequency"));
+
+		var profile = loaded.json();
+		var input = profile.getAsJsonObject("input");
+		var format = input.get("format").getAsString();
+		boolean xml = format.equals("xml");
+		boolean header = input.has("header") && input.get("header").getAsBoolean();
+		if (!xml) {
+			require(format.equals("tsv") && input.has("maxFields"));
+			require(input.get("maxFields").getAsInt() == targets.size());
+		}
+		// ResourceProfile already bounds indices to 1..maxFields and checks selector kinds.
+		var columns = new HashSet<String>();
+		for (var field : profile.getAsJsonArray("fields")) {
+			var selector = field.getAsJsonObject();
+			if (xml) require(selector.has("texts"));
+			else require(columns.add(selector.get(header ? "column" : "index").getAsString()));
+		}
+		return new Features(
+			loaded.validated(), options(profile.getAsJsonObject("container")), xml, header
 		);
 	}
 

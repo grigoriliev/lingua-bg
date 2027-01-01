@@ -28,7 +28,7 @@ public class ProjectionHeapCheck {
 		}
 	}
 
-	private static CollectionFixture generate(Path path, boolean xml) throws Exception {
+	static CollectionFixture generate(Path path, boolean xml) throws Exception {
 		var fixture = new CollectionFixture(path);
 		var entry = fixture.projection(
 			"large",

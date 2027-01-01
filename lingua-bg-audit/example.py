@@ -44,26 +44,42 @@ def entry(name, artifact, container, dictionary=False):
     if artifact.endswith(".xml"):
         profile.update(input={"format": "xml", "recordPath": ["words", "entry"]},
                        fields=[{"target": target, "texts": ["form"]}])
+    targets = [target]
+    if features:
+        if artifact.endswith(".tsv"):
+            targets = ["lemma", "form", "pos", "tag"]
+            profile["input"]["maxFields"] = len(targets)
+            profile["fields"] = [{"target": t, "column": t} for t in targets]
+        else:
+            targets = ["form", "tag"]
+            profile["fields"] = [{"target": t, "texts": [t]} for t in targets]
+        review["scope"]["allowedFields"] = targets
     return {
         "id": name, "artifact": artifact, "source": identity,
         "manifest": write(name + "-review.json", review),
         "profile": write(name + "-profile.json", profile),
-        "language": "bg", "fields": [target], "encoding": "UTF-8"
+        "language": "bg", "fields": targets, "encoding": "UTF-8"
     }
 
 
 projected = sys.argv[2:] in (["--projected"], ["--projected", "--compare"])
 compare = sys.argv[2:] in (["--compare"], ["--projected", "--compare"])
-forms = projected or compare or sys.argv[2:] == ["--forms"]
+features = sys.argv[2:] == ["--features"]
+forms = features or projected or compare or sys.argv[2:] == ["--forms"]
 target = "form" if forms else "lemma"
 root = Path(sys.argv[1])
 root.mkdir()
 template = Path(__file__).parent / "src/main/resources/source/restricted.json"
-if projected:
-    (root / "rows.tsv").write_text("form\tpos\nкни́га\tN\nкни́га\tV\n", encoding="utf-8")
+if projected or features:
+    rows = "form\tpos\nкни́га\tN\nкни́га\tV\n"
+    if features:
+        rows = "lemma\tform\tpos\ttag\nкоса\tкоса\tN\tN1\nкося\tкоса\tV\tV1\n"
+    (root / "rows.tsv").write_bytes(rows.encode())
     first, second = ("книга", "вода́") if compare else ("вода́", "град")
     xml = f"<words><entry><form>{first}</form><form>{second}</form></entry><entry/></words>"
-    (root / "words.xml").write_text(xml, encoding="utf-8")
+    if features:
+        xml = xml.replace("<entry/>", "")
+    (root / "words.xml").write_bytes(xml.encode())
     inputs = [entry("rows", "rows.tsv", {}), entry("entries", "words.xml", {})]
     groups = {"A": inputs[:1], "B": inputs[1:]} if compare else {"collection": inputs}
     for name, items in groups.items():

@@ -25,6 +25,9 @@ public class LinguaBGAudit {
 	public static final String APP_VERSION = "0.1.0-SNAPSHOT";
 
 	public static void main(String[] args) {
+		if (args.length > 0 && "profile".equals(args[0])) {
+			System.exit(ProfileCommand.run(args));
+		}
 		if (args.length > 0 && "compare".equals(args[0])) {
 			System.exit(ComparisonCommand.run(args));
 		}

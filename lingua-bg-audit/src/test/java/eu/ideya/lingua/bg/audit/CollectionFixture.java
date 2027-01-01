@@ -2,8 +2,10 @@ package eu.ideya.lingua.bg.audit;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,6 +13,42 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 
 final class CollectionFixture {
+	JsonObject features(String id, byte[] bytes, boolean xml, String... names) throws Exception {
+		var entry = form(id, bytes, false);
+		var profile = metadata(entry, "profile");
+		var input = json(xml ? XML : TSV);
+		if (!xml) input.addProperty("maxFields", names.length);
+		profile.add("input", input);
+		var fields = new JsonArray();
+		var targets = new JsonArray();
+		var review = metadata(entry, "manifest");
+		var allowed = review.getAsJsonObject("scope").getAsJsonArray("allowedFields");
+		for (var name : names) {
+			targets.add(name);
+			if (!allowed.contains(new JsonPrimitive(name))) allowed.add(name);
+			var field = new JsonObject();
+			field.addProperty("target", name);
+			if (xml) {
+				var texts = new JsonArray();
+				texts.add(name);
+				field.add("texts", texts);
+			} else field.addProperty("column", name);
+			fields.add(field);
+		}
+		entry.add("fields", targets);
+		profile.add("fields", fields);
+		pin(entry, "manifest", review);
+		pin(entry, "profile", profile);
+		return entry;
+	}
+
+	void features() throws Exception {
+		var rows = "lemma\tform\tpos\ttag\nкоса\tкоса\tN\tN1\nкося\tкоса\tV\tV1\n";
+		var xml = "<words><entry><form>вода́</form><form>град</form></entry></words>";
+		features("rows", rows.getBytes(UTF_8), false, "lemma", "form", "pos", "tag");
+		features("entries", xml.getBytes(UTF_8), true, "form", "tag");
+	}
+
 	JsonObject form(String id, byte[] bytes, boolean dictionary) throws Exception {
 		var entry = add(id, bytes);
 		entry.add("fields", json("{\"fields\":[\"form\"]}").get("fields"));

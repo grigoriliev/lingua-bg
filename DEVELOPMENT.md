@@ -375,3 +375,16 @@ pattern, including one TSV header and two strings per XML entry. Expect
 Run the [reviewed example](lingua-bg-audit/README.md#reviewed-tsv-and-xml-example)
 on both launch paths. Compare the 3/4 summary and the two directions of
 findings, including XML subrecords 1 and 2. Repeat the stress heap check.
+
+### Audit lexical feature heap check
+
+After Audit verification on JDK 25 run from the root. The probe generates
+over 39 MiB each of TSV and XML, checks extraction progress, parent and
+stress totals, then prints form occurrences and exact spelling counts.
+Expect `tsv 40000 2` and `xml 80000 3` on separate lines.
+
+```sh
+(cd lingua-bg-audit && java -Xmx32m \
+  -cp "target/test-classes:target/classes:$(cat target/runtime-path.txt)" \
+  eu.ideya.lingua.bg.audit.FeatureHeapCheck)
+```

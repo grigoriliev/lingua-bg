@@ -83,6 +83,16 @@ payload-local input and, for XML, the original one-based array index.
 Comparison reports bind the effective extraction configuration digest.
 Source verification continues to inventory payloads without decoding them.
 
+[LexicalFeatureCoverage](lingua-bg-audit/README.md#lexical-feature-coverage)
+uses the same pin checks and whole-file passes, with a separate mapping policy
+for reviewed TSV and XML. ProjectionEvidence reconciles SUMMARY events and
+output bytes for each input. FeatureCounts consumes one projected object at
+a time and retains bounded exact spellings only for that input. StressCounts
+classifies each form. The caller owns the collection load stream. Audit closes
+its files and private sinks before releasing immutable aggregates. A checked
+failure can carry the failing extraction's progress. It exposes no lexical
+results or underlying exceptions.
+
 The [compare command](lingua-bg-audit/README.md#compare-stressed-forms)
 uses the same synchronous classifier. Counting retains only counters.
 Comparison keeps bounded sorted groups and complete position vectors for both
