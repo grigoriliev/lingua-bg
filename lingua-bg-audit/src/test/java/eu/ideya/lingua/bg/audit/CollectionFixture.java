@@ -11,6 +11,34 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 
 final class CollectionFixture {
+	JsonObject form(String id, byte[] bytes, boolean dictionary) throws Exception {
+		var entry = add(id, bytes);
+		entry.add("fields", json("{\"fields\":[\"form\"]}").get("fields"));
+		var review = metadata(entry, "manifest");
+		review.getAsJsonObject("scope").getAsJsonArray("allowedFields").add("form");
+		for (String key : new String[] {"retain", "compare", "trace", "export"}) {
+			review.getAsJsonObject("permissions").addProperty(key, false);
+		}
+		pin(entry, "manifest", review);
+		var profile = metadata(entry, "profile");
+		profile.add("fields", json(dictionary ? """
+			{"fields":[{"target":"form","path":["word"]}]}
+			""" : """
+			{"fields":[{"target":"form","line":true}]}
+			""").get("fields"));
+		if (dictionary) {
+			profile.getAsJsonObject("input").addProperty("format", "hunspell-dic");
+			profile.add("container", json("{\"members\":[\"bg.dic\"]}"));
+		}
+		pin(entry, "profile", profile);
+		return entry;
+	}
+
+	void forms() throws Exception {
+		form("text", StressFixture.A, false);
+		form("dic", StressFixture.zip("bg.dic", StressFixture.B), true);
+	}
+
 	final Path root;
 	final JsonObject collection = json("""
 		{"schemaVersion":1,"id":"side","revision":"r1","toolRevision":"build","inputs":[]}

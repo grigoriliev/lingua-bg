@@ -13,6 +13,9 @@ import eu.ideya.lingua.bg.audit.AuditResult;
 import eu.ideya.lingua.bg.audit.LinguaBGAudit;
 import eu.ideya.lingua.bg.audit.SourceCollection;
 import eu.ideya.lingua.bg.audit.SourceVerification;
+import eu.ideya.lingua.bg.audit.StressCoverage;
+import eu.ideya.lingua.bg.audit.StressCoverage.Format;
+import eu.ideya.lingua.bg.audit.StressCoverage.Summary;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -31,6 +34,23 @@ public class Caller {
 	}
 
 	public static void main(String[] args) throws Exception {
+		try (var input = Files.newInputStream(Path.of("forms.json"))) {
+			var summary = StressCoverage.count(SourceCollection.load(input), Path.of("forms"));
+			assert summary.equals(new Summary(2, 12, 8, 3, 0, 1, 0, 0, 0, 0, 0));
+			assert summary.coverage().orElseThrow().toString().equals("8/11");
+		}
+		var a = new Summary(1, 6, 5, 1, 0, 0, 0, 0, 0, 0, 0);
+		var b = new Summary(1, 6, 3, 2, 0, 1, 0, 0, 0, 0, 0);
+		assert StressCoverage.count(Path.of("words.txt"), Format.TEXT, List.of()).equals(a);
+		assert StressCoverage.count(Path.of("bg.dic"), Format.HUNSPELL_DIC, List.of()).equals(b);
+		assert StressCoverage.count(
+			Path.of("A.zip"), Format.TEXT, List.of("words.txt")
+		).equals(a);
+		assert StressCoverage.count(
+			Path.of("B.zip"), Format.HUNSPELL_DIC, List.of("bg.dic")
+		).equals(b);
+		assert a.coverage().orElseThrow().toString().equals("5/6");
+		assert b.coverage().orElseThrow().toString().equals("3/5");
 		try (var input = Files.newInputStream(Path.of("side.json"))) {
 			var collection = SourceCollection.load(input);
 			var run = Path.of("caller-run");

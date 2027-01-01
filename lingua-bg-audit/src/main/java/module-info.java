@@ -1,5 +1,6 @@
 module eu.ideya.lingua.bg.audit {
 	requires com.google.gson;
+	requires eu.ideya.lingua.bg.core;
 	requires eu.ideya.lingua.bg.interchange;
 	requires eu.ideya.simplicity;
 	requires org.apache.commons.cli;

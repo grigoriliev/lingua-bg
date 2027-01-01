@@ -326,3 +326,23 @@ attempt IDs, a failed replay after changing the word list and a failed
 Java recheck after changing the report. Keep each destination outside its
 input tree. The Python generator is optional for Maven tests, which build
 their own fixtures.
+
+### Audit stress heap check
+
+After Audit verification on JDK 25 run from the root. The probe generates
+100000 distinct Bulgarian forms (over 32 MiB), marks every fourth and checks
+all counters for plain and ZIP input. Expect two lines of `25000/100000`.
+
+```sh
+dir=lingua-bg-audit/target
+java -Xmx32m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/runtime-path.txt")" \
+  eu.ideya.lingua.bg.audit.StressHeapCheck
+```
+
+Run the [A3 Java and CLI examples](lingua-bg-audit/README.md#run-the-stress-audit)
+against the packaged JAR on both launch paths. Compare the direct and
+reviewed JSON lines exactly and check the Java fractions 5/6, 3/5 and 8/11.
+Use the separate `--forms` fixture. Review layout and phrase counts before
+stress exclusions, then shape. Repeat the offline and Turtle checks above.
+The default Turtle run on `lingua-bg-audit/src/test/resources/words.ttl`
+must still show only rdf.labels and `bg: 5`.

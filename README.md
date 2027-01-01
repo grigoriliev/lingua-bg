@@ -1,7 +1,7 @@
 # Lingua-BG
 A Java library designed to represent and manage linguistic data for the Bulgarian language.
 
-Use [Core](lingua-bg-core/README.md) to encode Bulgarian morphology, group inflected forms under lemmas, search dictionaries and exchange linguistic data. Use [Audit](lingua-bg-audit/README.md) to inspect source declarations, [verify offline collections](lingua-bg-audit/README.md#offline-collections), check reviewed uses, collect restricted lemma inventories and count RDF labels by language in a local Turtle file. Use [Interchange](lingua-bg-interchange/README.md) to inspect local files, list nested ZIP and TAR payloads, decode GZip, BZip2 and XZ, stream UTF-8 text, CSV, TSV, CoNLL-U, Hunspell dictionaries and affix files, XML, JSON, JSON Lines and [RDF statements](lingua-bg-interchange/README.md#rdf-statements), and register your own readers and writers. **CLI compatibility** — Interchange `formats` now lists `conllu`, `csv`, `hunspell-aff`, `hunspell-dic`, `json`, `jsonl`, `nq`, `nt`, `text`, `tsv`, `ttl` and `xml`. Update scripts expecting nine lines or the previous help text. Regenerate the Maven runtime path to include RDF4J Rio 6.1.0, SLF4J and their dependencies. Supply your own data. This repository ships neither a dictionary corpus nor a hosted service.
+Use [Core](lingua-bg-core/README.md) to encode Bulgarian morphology, group inflected forms under lemmas, search dictionaries and exchange linguistic data. Use [Audit](lingua-bg-audit/README.md) to [count stress on Bulgarian forms](lingua-bg-audit/README.md#stress-coverage), inspect source declarations, [verify offline collections](lingua-bg-audit/README.md#offline-collections), check reviewed uses, collect restricted lemma inventories and count RDF labels by language in a local Turtle file. Use [Interchange](lingua-bg-interchange/README.md) to inspect local files, list nested ZIP and TAR payloads, decode GZip, BZip2 and XZ, stream UTF-8 text, CSV, TSV, CoNLL-U, Hunspell dictionaries and affix files, XML, JSON, JSON Lines and [RDF statements](lingua-bg-interchange/README.md#rdf-statements), and register your own readers and writers. **CLI compatibility** — Interchange `formats` now lists `conllu`, `csv`, `hunspell-aff`, `hunspell-dic`, `json`, `jsonl`, `nq`, `nt`, `text`, `tsv`, `ttl` and `xml`. Update scripts expecting nine lines or the previous help text. Regenerate the Maven runtime path to include RDF4J Rio 6.1.0, SLF4J and their dependencies. Supply your own data. This repository ships neither a dictionary corpus nor a hosted service.
 
 Use JDK 25 for development and testing. Core supports Java 11 and later. Audit and Interchange require Java 25 or later.
 
@@ -9,7 +9,7 @@ Install the compatible Simplicity snapshot, then run `mvn clean verify` at the r
 
 - [Architecture and history](ARCHITECTURE.md) explains the module split, exported APIs, formats and known limits.
 - [Bulgarian stress](lingua-bg-core/README.md#bulgarian-stress) shows how to compare spellings and read marked vowel positions in Java 11.
-- [Module roadmap](ROADMAP.md) proposes OpenSpec changes for counting stress marks, comparing archives and reviewing dictionary gaps.
+- [Module roadmap](ROADMAP.md) tracks stress coverage, archive comparisons and dictionary gap reviews.
 - [Interchange developer guide](lingua-bg-interchange/DEVELOPER_GUIDE.md) shows how to stream, filter and write records in Java.
 - [Resource profiles](lingua-bg-interchange/README.md#resource-profiles) project selected fields to JSON Lines from Java or the local `extract` command. Help and usage now include this command.
 - [Extraction provenance](lingua-bg-interchange/README.md#extraction-provenance) shows how Java callers can trace selected payloads and output ranges in a separate JSON Lines report.
@@ -34,6 +34,24 @@ java -cp "$dir/lingua-bg-audit-0.1.0-SNAPSHOT.jar:$(cat "$dir/runtime-path.txt")
 Expect `VERIFIED`. Changing words.txt and repeating with a fresh run directory
 yields `DIGEST_MISMATCH` and status 1. See the [module-path example and
 failure checks](lingua-bg-audit/README.md#verify-a-snapshot).
+
+## Count stress on local forms
+
+After the root build, use JDK 25 and Python 3 to try the leading `stress`
+command. The example counts duplicates and excludes the dictionary header.
+
+```sh
+work=$(mktemp -d)
+python3 lingua-bg-audit/example.py "$work/forms" --forms
+dir=lingua-bg-audit/target
+path="$dir/lingua-bg-audit-0.1.0-SNAPSHOT.jar:$(cat "$dir/runtime-path.txt")"
+main=eu.ideya.lingua.bg.audit.LinguaBGAudit
+java -cp "$path" "$main" stress --input "$work/forms/B.zip" --format hunspell-dic --member bg.dic
+java -cp "$path" "$main" stress --collection "$work/forms/collection.json" --root "$work/forms"
+```
+
+Expect coverage `"3/5"` and `"8/11"`. See [Audit](lingua-bg-audit/README.md#stress-coverage)
+for permissions, exclusions, exact output and the Java API.
 
 ## Commit messages
 

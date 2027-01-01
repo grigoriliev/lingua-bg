@@ -367,3 +367,114 @@ java -cp "$path" Verify.java "$work/tree" "$work/java" check
 
 Expect 2 from each of the first two commands, then OUTPUT_IO on stderr
 and status 1 from the last.
+
+## Stress coverage
+
+A3 counts occurrences, including duplicates. Each selected UTF-8 text line
+or decoded Hunspell dictionary word supplies one candidate. Count estimates
+as headers and blank records as layout. Ignore flags and morphology. No
+affix expansion, dictionary lookup or inference of missing stress occurs.
+
+1. Trim Unicode White_Space. Empty candidates count as layout. Any remaining
+   whitespace (including NBSP) makes the whole candidate a phrase.
+2. Use [Core analysis](../lingua-bg-core/README.md#bulgarian-stress).
+   Exclude standalone ѝ or Ѝ including decomposed equivalents, then exclude
+   malformed accents even alongside valid marks. Embedded grave i can count.
+3. Accept the comparison spelling only with modern Bulgarian letters
+   (абвгдежзийклмнопрстуфхцчшщъьюя or capitals), optional Unicode marks
+   attached to letters and single internal ASCII hyphens between groups.
+   Everything else counts as other.
+4. A form with any positions counts once as marked. Two or more also count
+   once under multiple for review. The rest are unmarked.
+
+Eligible equals marked plus unmarked. Add headers, layout, phrases,
+standaloneGraveI, malformed and other to recover records. Coverage is the
+unreduced marked/eligible pair, absent for zero eligible. The roadmap
+fixtures yield 5/6 for text A (including the repeated last line), 3/5
+for dictionary B (one header) and 8/11 together.
+
+Direct input asserts that you may process the file locally. It supplies no
+study authorization. For a reviewed collection keep the trusted root and
+all inputs stationary throughout. Every call checks all metadata pins and
+reviews before artifact access. Require language `bg`, only target `form`,
+and either text `"line":true` or hunspell-dic `"path":["word"]`. Each
+review must allow PROCESS and TRANSFORM for form in memory. Record order,
+identifiers and positions can remain forbidden. The lemma example above
+remains for inventory verification.
+
+Audit checks each whole artifact before decoding any and again after
+traversal, including skipped content. These checks cannot detect every
+transient change. The only output is a local aggregate. No lexical data,
+record evidence or verification bundle is written. Prior success grants
+no access on replay. A refused collection stays refused.
+
+### Run the stress audit
+
+After a JDK 25 root build, run from the repository root with Python 3.
+Use a fresh directory for this synthetic form review.
+
+```sh
+work=$(mktemp -d)
+python3 lingua-bg-audit/example.py "$work/forms" --forms
+dir=lingua-bg-audit/target
+path="$dir/lingua-bg-audit-0.1.0-SNAPSHOT.jar:$(cat "$dir/runtime-path.txt")"
+main=eu.ideya.lingua.bg.audit.LinguaBGAudit
+java -cp "$path" "$main" stress --input "$work/forms/A.zip" --format text --member words.txt
+java --module-path "$path" --add-modules ALL-MODULE-PATH \
+  -m "eu.ideya.lingua.bg.audit/$main" stress \
+  --collection "$work/forms/collection.json" --root "$work/forms"
+```
+
+Expect one compact JSON line per command, empty stderr and status 0.
+
+```jsonl
+{"schemaVersion":1,"payloads":1,"records":6,"eligible":6,"marked":5,"unmarked":1,"multiple":0,"headers":0,"layout":0,"phrases":0,"standaloneGraveI":0,"malformed":0,"other":0,"coverage":"5/6"}
+{"schemaVersion":1,"payloads":2,"records":12,"eligible":11,"marked":8,"unmarked":3,"multiple":0,"headers":1,"layout":0,"phrases":0,"standaloneGraveI":0,"malformed":0,"other":0,"coverage":"8/11"}
+```
+
+Keep arguments in the order shown. Use local files only. Direct mode
+accepts `text` and `hunspell-dic`. Repeat `--member NAME` once per archive,
+outermost first. Names match exactly, including case. All matching leaves
+count. Compression consumes no name. Direct mode uses automatic detection
+and [Interchange limits](../lingua-bg-interchange/README.md). Reviewed mode
+uses pinned settings including the outer mode, limits and initial BOM removal.
+Even skipped content must pass container checks. Zero eligible gives JSON
+`null` for coverage. Operational failures print only a code on stderr and
+exit 1. Syntax errors print usage on stderr and exit 2. Both leave stdout
+empty. The leading `stress` command is independent of the RDF registry.
+
+Save as `$work/Count.java` and run `java -cp "$path" "$work/Count.java" "$work/forms"`.
+A named client needs only `requires eu.ideya.lingua.bg.audit;`.
+
+```java
+import eu.ideya.lingua.bg.audit.SourceCollection;
+import eu.ideya.lingua.bg.audit.StressCoverage;
+import eu.ideya.lingua.bg.audit.StressCoverage.Format;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+class Count {
+	public static void main(String[] args) throws Exception {
+		var root = Path.of(args[0]);
+		var a = StressCoverage.count(root.resolve("words.txt"), Format.TEXT, List.of());
+		var b = StressCoverage.count(
+			root.resolve("B.zip"), Format.HUNSPELL_DIC, List.of("bg.dic")
+		);
+		SourceCollection collection;
+		try (var input = Files.newInputStream(root.resolve("collection.json"))) {
+			collection = SourceCollection.load(input);
+		}
+		var both = StressCoverage.count(collection, root);
+		for (var result : List.of(a, b, both)) {
+			System.out.println(result.coverage().orElseThrow());
+		}
+	}
+}
+```
+
+```text
+5/6
+3/5
+8/11
+```

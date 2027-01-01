@@ -21,7 +21,7 @@ for live status.
 | Milestone | Changes in dependency order | What a curator can check |
 | --- | --- | --- |
 | [Count](#a-count-and-compare-local-resources) | A1 and A2, then A3. Design [M0](#m-reproduce-an-audit-from-a-repository-or-release) alongside A1. | Which occurrences in the synthetic archives carry marks? |
-| [Repeat](#m-reproduce-an-audit-from-a-repository-or-release) | M0 → M1. Connect A3 when ready. Add M2 only for remote snapshots. | Which release, layer, fields and evidence may enter this run? Can it be replayed offline? |
+| [Repeat](#m-reproduce-an-audit-from-a-repository-or-release) | M0 → M1 → reviewed A3 counts. Add M2 only for remote snapshots. | Which release, layer, fields and evidence may enter this run? Can it be replayed offline? |
 | [Profile](#p-profile-the-sources) | M1 → P1. A3 → A4. Combine P1 and A4 in P2. | Which units and features are comparable? What disappears when we group by source family? |
 | [Harmonize](#h-harmonize-and-align) | P2 and design review → H1 → H2 | Can we reconstruct each annotation and defend each merge? |
 | [Evaluate](#e-evaluate-integration) | H2 → E1 | What does integration add or lose against three simpler approaches? |
@@ -29,7 +29,7 @@ for live status.
 | [Read linked data](#r-bring-linked-data-into-the-same-audits) | R1 and R2 together. R2 and A3 → R3. | Can we bring an RDF dump into the same comparisons? |
 | [Scale and migrate](#s-scale-comparisons-and-retire-the-old-loader) | S1 after A4, then S2 with R2 | Can larger inputs give identical answers? Can we retire the old loader? |
 
-Start the audit work with **A1** on the Java 25 build. A1, M1, A3 and R1 all touch the build contract.
+A1, M1 and A3 share the Java 25 build contract. Recheck it for R1.
 Sync each before finalizing the next change to that spec. Bring R3 or S1
 forward when selected inputs require RDF or exceed memory. A local RDF
 writer in the study can exercise L1 without waiting for a parser migration.
@@ -121,7 +121,7 @@ The existing [Interchange CLI](lingua-bg-interchange/README.md#extract-command)
 can already extract A and B using `text` with `line: true` and `hunspell-dic`
 with `path: ["word"]`. On JDK 21 the packaged classpath and module-path runs
 returned six and five forms respectively. The legacy Turtle audit printed
-`bg: 5` on both paths. The stress results are targets for the proposed changes.
+`bg: 5` on both paths. A3 implements the first row. Comparisons remain planned.
 A3 counts occurrences, A4 adds distinct spellings and comparisons, and R3
 accepts the RDF source.
 
@@ -183,29 +183,17 @@ existing dictionary suites without changing lookup or serialization.
 
 ### A3 · `add-archive-stress-audit`
 
-**Audit · new `word-observations` and `stress-coverage`, update `maven-reactor-build` · needs A1 and A2**
+**Implemented in Audit** · `word-observations`, `stress-coverage` and `maven-reactor-build`
 
-M1 brings Interchange into Audit for bounded traversal. Install Core and
-Interchange before verifying Audit standalone. Add a Core requirement to the
-Audit module descriptor when A3 calls Core directly.
-Use [`ResourceSource.visit`](lingua-bg-interchange/src/main/java/eu/ideya/lingua/bg/interchange/ResourceSource.java)
-and typed readers directly. Start with one form per text line and
-`HunspellDicRecord.Entry.word()`. Select the format and any nested members
-explicitly. Skip and count layout records, headers and out-of-scope phrases.
-Keep affixes separate.
-
-Offer an explicit stress audit through Java and the CLI. Keep the existing
-Turtle invocation's default selection unchanged when registering new audits.
-Share one traversal across compatible counters. Define coverage as marked
-occurrences divided by eligible occurrences. Count a word with multiple marked
-vowels once and flag it for review. Report standalone `ѝ`, malformed marks
-and other exclusions outside the denominator. Show counts and leave coverage
-undefined when the denominator is zero.
-
-**Done when** the first row of the example results holds for plain and archived
-inputs in bounded heap. Repeated member names have distinct positions. A
-missing requested member or late archive integrity failure yields no success
-summary. Keep only counters for this mode, with no collection of unique words.
+[StressCoverage and the leading stress command](lingua-bg-audit/README.md#stress-coverage)
+count one occurrence per UTF-8 line or decoded dictionary word in a local
+file or reviewed M1 collection. A yields 5/6, B yields 3/5 and together
+they yield 8/11. Archive duplicates count independently. Headers, layout,
+phrases, standalone grave i, malformed marks and other tokens are excluded
+in that order. Multiple positions flag one marked form for review. Coverage
+is undefined without eligible forms. One traversal feeds all counters.
+Selection or integrity failure withholds the whole result. The default
+Turtle selection remains unchanged.
 
 ### A4 · `compare-stressed-forms`
 

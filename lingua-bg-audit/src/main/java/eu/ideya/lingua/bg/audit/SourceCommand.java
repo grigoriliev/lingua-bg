@@ -18,18 +18,12 @@ final class SourceCommand {
 
 	private SourceCommand() {}
 
-	private static boolean local(String value) {
-		return !value.isBlank() && !value.startsWith("-") &&
-			(!value.matches("(?s)[A-Za-z][A-Za-z0-9+.-]*:.*") ||
-			java.io.File.separatorChar == '\\' && value.matches("[A-Za-z]:.*"));
-	}
-
 	private static int verify(String[] args) {
 		if (
 			args.length != 8 ||
-			!args[2].equals("--collection") || !local(args[3]) ||
-			!args[4].equals("--root") || !local(args[5]) ||
-			!args[6].equals("--run") || !local(args[7])
+			!args[2].equals("--collection") || !LocalFiles.local(args[3]) ||
+			!args[4].equals("--root") || !LocalFiles.local(args[5]) ||
+			!args[6].equals("--run") || !LocalFiles.local(args[7])
 		) {
 			write(System.err,
 				"Usage: lingua-bg-audit source verify --collection FILE --root DIR --run DIR\n");
@@ -60,7 +54,7 @@ final class SourceCommand {
 			args.length != 4 ||
 			!(args[1].equals("validate") || args[1].equals("explain")) ||
 			!args[2].equals("--manifest") ||
-			!local(args[3])
+			!LocalFiles.local(args[3])
 		) {
 			write(System.err, USAGE);
 			return 2;

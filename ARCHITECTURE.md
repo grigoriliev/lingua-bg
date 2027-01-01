@@ -15,10 +15,10 @@ VERIFIED — Read the [Core descriptor](lingua-bg-core/src/main/java/module-info
 | Component | Maven compile dependencies | Java module boundary |
 | --- | --- | --- |
 | eu.ideya.lingua.bg.core | eu.ideya:simplicity:0.1.0-SNAPSHOT | Requires Simplicity. Exports dictionary, grammar, tag, stress and I18n APIs. Does not export core.util. |
-| eu.ideya.lingua.bg.audit | Core and Interchange 0.1.0-SNAPSHOT, Commons CLI 1.11.0, Gson 2.15.0, apache-jena 6.4.0 (POM) | Requires Interchange privately, CLI, Gson, Jena ARQ/Core, Commons Compress/Lang3 and Simplicity. No requires on Core. Neither audit.rdf nor audit.internal is exported. |
+| eu.ideya.lingua.bg.audit | Core and Interchange 0.1.0-SNAPSHOT, Commons CLI 1.11.0, Gson 2.15.0, apache-jena 6.4.0 (POM) | Requires Core and Interchange privately, CLI, Gson, Jena ARQ/Core, Commons Compress/Lang3 and Simplicity. Neither audit.rdf nor audit.internal is exported. |
 | eu.ideya.lingua.bg.interchange | Commons CLI 1.11.0, Commons Compress 1.28.0, XZ 1.12, Gson 2.15.0, Woodstox 7.1.1, RDF4J model and Rio 6.1.0, SLF4J 2.0.20 | Uses private requirements including java.xml and filename-derived RDF4J modules. Exports record contracts, local resource access, the registry and the CLI entry point. |
 
-VERIFIED — Audit uses Simplicity's StreamUtils through the Maven dependency graph. Core supplies a transitive Maven dependency even though Audit imports no Core classes. Changing either POM can therefore break the other build. No DI container, reflective registration, service-provider declarations, explicit annotation processors, native bindings, database or server in project sources. Application diagnostics use console streams and stack traces. Third-party libraries can log separately.
+VERIFIED — Audit uses Simplicity's StreamUtils through the Maven dependency graph. Core supplies the transitive Maven dependency and BulgarianStress for occurrence counting. Changing either POM can therefore break the other build. No DI container, reflective registration, service-provider declarations, explicit annotation processors, native bindings, database or server in project sources. Application diagnostics use console streams and stack traces. Third-party libraries can log separately.
 
 ## Following a word through Core
 
@@ -67,6 +67,12 @@ Profile id and version declare the transform. Its SHA-256 covers compact UTF-8 J
 Handlers borrow caller streams for one synchronous operation. Readers deliver records to a callback and writers consume one pass over the source. Both preserve order and duplicates and stop at the first failure. The caller owns final flushing and closing. The API performs no normalization, UID encoding, ID allocation or lemma grouping.
 
 ## Following an audit
+
+VERIFIED — The leading [stress command](lingua-bg-audit/README.md#stress-coverage)
+calls StressCoverage separately from the registry. Reviewed runs share metadata
+and whole-file checks with source verification and request form processing and
+transformation in memory. Direct and reviewed runs feed typed Interchange
+records to one accumulator using Core analysis. Only totals survive a run.
 
 VERIFIED — The leading `source` branch [inspects declarations](lingua-bg-audit/README.md#local-inspection)
 before Commons CLI dispatch. Audit closes the local manifest file. SourceManifest

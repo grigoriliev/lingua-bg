@@ -45,6 +45,10 @@ enum Launch {
 		compile.add(source.resolve("Caller.java").toString());
 		run(work, compile).expectStatus(0);
 
+		StressFixture.write(work);
+		var forms = new CollectionFixture(work.resolve("forms"));
+		forms.forms();
+		Files.writeString(work.resolve("forms.json"), forms.collection.toString());
 		var fixture = new CollectionFixture(work.resolve("tree"));
 		fixture.add("caller", new byte[0]);
 		Files.writeString(work.resolve("side.json"), fixture.collection.toString());

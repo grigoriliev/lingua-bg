@@ -3,20 +3,24 @@ package eu.ideya.lingua.bg.audit;
 import static eu.ideya.lingua.bg.audit.ManifestChecks.require;
 import static eu.ideya.lingua.bg.audit.UsagePolicy.Operation.PROCESS;
 import static eu.ideya.lingua.bg.audit.UsagePolicy.Operation.TRACE;
+import static eu.ideya.lingua.bg.audit.UsagePolicy.Operation.TRANSFORM;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import eu.ideya.lingua.bg.audit.SourceCollection.Input;
 import eu.ideya.lingua.bg.audit.SourceCollection.Pin;
+import eu.ideya.lingua.bg.audit.StressCoverage.Format;
 import eu.ideya.lingua.bg.interchange.ContainerOptions;
 import eu.ideya.lingua.bg.interchange.ResourceProfile;
+import eu.ideya.lingua.bg.interchange.TextFormatOptions;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -69,6 +73,16 @@ final class ReviewBindings {
 	}
 
 	void preflight(SourceCollection collection) throws VerificationException {
+		preflight(collection, false);
+	}
+
+	void preflightForms(SourceCollection collection) throws VerificationException {
+		preflight(collection, true);
+	}
+
+	private void preflight(
+		SourceCollection collection, boolean forms
+	) throws VerificationException {
 		for (var entry : collection.inputs()) {
 			try {
 				var bytes = read(entry.manifest());
@@ -90,13 +104,17 @@ final class ReviewBindings {
 					targets.add(field.getAsJsonObject().get("target").getAsString());
 				}
 				require(targets.equals(entry.fields()));
+				if (forms) {
+					require(entry.language().equals("bg") && targets.equals(List.of("form")));
+					formFormat(profile);
+				}
 				var fields = Set.copyOf(targets);
 				var request = new ScopeValidator.Request(
 					identity,
 					entry.language(),
-					Map.of(PROCESS, fields, TRACE, fields),
+					Map.of(PROCESS, fields, forms ? TRANSFORM : TRACE, fields),
 					UsagePolicy.Evidence.NONE,
-					LOCAL
+					forms ? ScopeValidator.Destination.MEMORY : LOCAL
 				);
 				ScopeValidator.check(manifest, request);
 			} catch (ScopeViolation e) {
@@ -124,6 +142,37 @@ final class ReviewBindings {
 			profile.get("version").getAsString(),
 			options(profile.getAsJsonObject("container"))
 		);
+	}
+
+	// ResourceProfile.load has already checked selector types and allowed settings.
+	private static Format formFormat(JsonObject profile) {
+		var field = profile.getAsJsonArray("fields").get(0).getAsJsonObject();
+		return switch (profile.getAsJsonObject("input").get("format").getAsString()) {
+			case "text" -> {
+				require(field.get("line").getAsBoolean());
+				yield Format.TEXT;
+			}
+			case "hunspell-dic" -> {
+				var path = field.getAsJsonArray("path");
+				require(path.size() == 1 && path.get(0).getAsString().equals("word"));
+				yield Format.HUNSPELL_DIC;
+			}
+			default -> throw new IllegalArgumentException();
+		};
+	}
+
+	StressInput forms(Input entry) throws VerificationException {
+		var profile = profile(entry);
+		var input = profile.getAsJsonObject("input");
+		var d = TextFormatOptions.DEFAULT;
+		var settings = new TextFormatOptions(
+			input.has("stripInitialBom") && input.get("stripInitialBom").getAsBoolean(),
+			input.has("maxRecordBytes")
+				? input.get("maxRecordBytes").getAsInt() : d.maxRecordBytes(),
+			d.maxFields()
+		);
+		var container = options(profile.getAsJsonObject("container"));
+		return new StressInput(formFormat(profile), container, settings);
 	}
 
 	private static ContainerOptions options(JsonObject c) {
