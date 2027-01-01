@@ -82,4 +82,14 @@ class DictionaryTest {
 		assertEquals(0, dict.getLexemes("вода")[0].forms.length);
 		assertArrayEquals(new WordEntry[]{end}, dict.getLexemes("гора")[0].forms);
 	}
+
+	@Test
+	void stressComparisonIsOptInAndConsumesNoEntryIds() throws Exception {
+		var lemma = dict.addWord("книга", 335544338, -1);
+		var result = BulgarianStress.analyze("кни́га");
+		var next = new WordEntry("книги", lemma.id, 335544354);
+		assertEquals(lemma.id + 1, next.id);
+		assertEquals(0, dict.getLemmas(result.original()).length);
+		assertArrayEquals(new WordEntry[]{lemma}, dict.getLemmas(result.comparisonSpelling()));
+	}
 }

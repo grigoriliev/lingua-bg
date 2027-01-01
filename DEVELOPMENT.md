@@ -105,40 +105,77 @@ java --add-modules ALL-MODULE-PATH \
 For Core, save this example as lingua-bg-core/target/Check.java.
 
 ```java
-import eu.ideya.lingua.bg.core.*;
+package smoke;
+
+import eu.ideya.lingua.bg.core.BTBUtils;
+import eu.ideya.lingua.bg.core.BgDictionary;
+import eu.ideya.lingua.bg.core.BulgarianStress;
+import eu.ideya.lingua.bg.core.I18n;
+import eu.ideya.lingua.bg.core.WordEntry;
+import java.util.List;
 
 class Check {
-    public static void main(String[] args) throws Exception {
-        BgDictionary d = new BgDictionary();
-        int singular = BTBUtils.getGrammLabelUid("Ncfs");
-        WordEntry lemma = d.addWord("книга", singular, -1);
-        WordEntry first = d.addWord("книги", BTBUtils.getGrammLabelUid("Ncfp"), lemma.id);
-        assert d.findLemmas("книги")[0] == lemma;
-        assert d.getLemmas("книги").length == 0;
-        assert d.addWord("книга", singular, -1) == null;
-        assert d.getTokenCount() == 2;
-        WordEntry second = d.addWord("книгата", BTBUtils.getGrammLabelUid("Ncfsd"), lemma.id);
-        WordEntry[] forms = d.getLexemes("книга")[0].forms;
-        assert forms.length == 2 && forms[0] == first && forms[1] == second;
-        assert d.findLemmas("книга")[0] == lemma;
-        I18n text = I18n.getInstance();
-        assert "Lemma".equals(text.getLabel("WordEntry.lemma"));
-        text.setCurrentLocale("bg", "BG");
-        assert "Lemma".equals(text.getLabel("WordEntry.lemma"));
-    }
+	public static void main(String[] args) throws Exception {
+		BgDictionary d = new BgDictionary();
+		int singular = BTBUtils.getGrammLabelUid("Ncfs");
+		WordEntry lemma = d.addWord("книга", singular, -1);
+		WordEntry first = d.addWord("книги", BTBUtils.getGrammLabelUid("Ncfp"), lemma.id);
+		assert d.findLemmas("книги")[0] == lemma;
+		assert d.getLemmas("книги").length == 0;
+		assert d.addWord("книга", singular, -1) == null;
+		assert d.getTokenCount() == 2;
+		WordEntry second = d.addWord("книгата", BTBUtils.getGrammLabelUid("Ncfsd"), lemma.id);
+		WordEntry[] forms = d.getLexemes("книга")[0].forms;
+		assert forms.length == 2 && forms[0] == first && forms[1] == second;
+		assert d.findLemmas("книга")[0] == lemma;
+		I18n text = I18n.getInstance();
+		assert "Lemma".equals(text.getLabel("WordEntry.lemma"));
+		text.setCurrentLocale("bg", "BG");
+		assert "Lemma".equals(text.getLabel("WordEntry.lemma"));
+
+		var firstStress = BulgarianStress.analyze("въ́лна");
+		var lastStress = BulgarianStress.analyze("вълна́");
+		assert firstStress.comparisonSpelling().equals("вълна");
+		assert lastStress.comparisonSpelling().equals("вълна");
+		assert firstStress.positions().equals(List.of(1));
+		assert lastStress.positions().equals(List.of(2));
+		for (String input : List.of("ѝ", "и\u0300")) {
+			var result = BulgarianStress.analyze(input);
+			assert result.original().equals(input);
+			assert result.isStandaloneGraveI() && result.comparisonSpelling().equals("ѝ");
+			assert result.positions().isEmpty() && result.malformedMarks().isEmpty();
+		}
+		for (String input : List.of("майка́", "маи\u0306ка\u0301")) {
+			var result = BulgarianStress.analyze(input);
+			assert result.comparisonSpelling().equals("майка");
+			assert result.positions().equals(List.of(2)) && result.malformedMarks().isEmpty();
+		}
+		var mixed = BulgarianStress.analyze("😀й\u0301а\u0301\u0300");
+		assert mixed.comparisonSpelling().equals("😀й\u0301а\u0300");
+		assert mixed.positions().equals(List.of(1));
+		var marks = mixed.malformedMarks();
+		assert marks.size() == 2;
+		assert marks.get(0).reason() == BulgarianStress.Reason.MISPLACED;
+		assert marks.get(0).nfdCodePointIndex() == 3;
+		assert marks.get(1).reason() == BulgarianStress.Reason.REPEATED;
+		assert marks.get(1).nfdCodePointIndex() == 6;
+	}
 }
 ```
 
-Set JAVA11_HOME, JAVA17_HOME and JAVA21_HOME to compatible runtime installations. Compile the consumer once on JDK 25 and run it against the packaged Core JAR and its own dependencies on all four runtimes.
+Set JAVA11_HOME, JAVA17_HOME and JAVA21_HOME to compatible runtime installations. Compile the consumer on JDK 25 for both the classpath and a named module and run it against the packaged Core JAR and its own dependencies on all four runtimes.
 
 ```sh
 mvn -f lingua-bg-core/pom.xml dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/cp.txt
 dir=lingua-bg-core/target
 cp="$dir/lingua-bg-core-0.1.0-SNAPSHOT.jar:$(cat "$dir/cp.txt")"
-javac --release 11 -encoding UTF-8 -cp "$cp" "$dir/Check.java"
+javac --release 11 -encoding UTF-8 -cp "$cp" -d "$dir/plain" "$dir/Check.java"
+echo 'module smoke { requires eu.ideya.lingua.bg.core; }' > "$dir/module-info.java"
+javac --release 11 -encoding UTF-8 --module-path "$cp" -d "$dir/named" \
+  "$dir/module-info.java" "$dir/Check.java"
 for runtime in "$JAVA11_HOME" "$JAVA17_HOME" "$JAVA21_HOME" "$JAVA_HOME"; do
-    "$runtime/bin/java" -ea -cp "$dir:$cp" Check
-    "$runtime/bin/java" -ea --module-path "$cp" --add-modules eu.ideya.lingua.bg.core -cp "$dir" Check
+    "$runtime/bin/java" -ea -cp "$dir/plain:$cp" smoke.Check
+    "$runtime/bin/java" -ea --module-path "$dir/named:$cp" -m smoke/smoke.Check
 done
 ```
 
