@@ -59,7 +59,10 @@ Use [Audit comparison](lingua-bg-audit/README.md#run-a-comparison) to check
 marked spellings against a second local file or reviewed collection. The
 `compare` command and `StressComparison` Java API return directional counts.
 Request JSON Lines for traceable decisions or TSV for missing spellings.
-Generate the separately authorized synthetic inputs with `example.py DIR --compare`.
+Reviewed collections also accept a single TSV column or repeated XML texts.
+Try the [reviewed example](lingua-bg-audit/README.md#reviewed-tsv-and-xml-example)
+for a 3/4 count and a two-way comparison. Direct formats remain text and
+Hunspell dictionaries. For the archive comparison, generate the synthetic inputs with `example.py DIR --compare`.
 
 ## Commit messages
 

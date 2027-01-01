@@ -70,7 +70,7 @@ final class Comparison {
 	}
 
 	record Layer(String kind, long position) {}
-	record Link(int input, List<Layer> layers, long record, String candidate) {}
+	record Link(int input, List<Layer> layers, long record, Integer subrecord, String candidate) {}
 	record Review(List<MalformedMark> marks, Support support) {}
 
 	static final class Support {
@@ -133,7 +133,9 @@ final class Comparison {
 		}
 
 		@Override
-		public void accept(BulgarianStress analysis, ResourceLocation location, long record) {
+		public void accept(
+			BulgarianStress analysis, ResourceLocation location, long record, Integer subrecord
+		) {
 			String candidate = analysis.original();
 			Support support;
 			if (!analysis.malformedMarks().isEmpty()) {
@@ -169,7 +171,7 @@ final class Comparison {
 				positions(location.steps().size());
 				var layers = location.steps().stream()
 					.map(step -> new Layer(step.layer().name(), step.position())).toList();
-				support.links.add(new Link(input, layers, record, candidate));
+				support.links.add(new Link(input, layers, record, subrecord, candidate));
 			}
 		}
 	}

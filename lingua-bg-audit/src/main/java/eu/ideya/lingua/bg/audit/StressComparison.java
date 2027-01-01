@@ -38,7 +38,12 @@ public final class StressComparison {
 		}
 	}
 
-	/** All pinned inputs under a trusted stationary root. Each call checks grants afresh. */
+	/**
+	 * All pinned inputs under a trusted stationary root. Use one role per side
+	 * across text lines, dictionary words, TSV columns and XML texts. Each call
+	 * checks grants afresh. JSON Lines links use the payload-local record including
+	 * headers and a one-based subrecord for XML texts, null otherwise.
+	 */
 	public record Reviewed(SourceCollection collection, Path root) implements Side {
 		public Reviewed {
 			requireNonNull(collection);

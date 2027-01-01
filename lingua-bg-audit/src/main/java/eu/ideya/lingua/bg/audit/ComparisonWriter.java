@@ -157,7 +157,8 @@ final class ComparisonWriter {
 					"input", link.input(),
 					"layers", new JsonValue.ArrayValue(layers),
 					"record", link.record(),
-					"subrecord", JsonValue.NullValue.INSTANCE,
+					"subrecord", link.subrecord() == null ? JsonValue.NullValue.INSTANCE :
+						link.subrecord(),
 					"candidate", link.candidate()
 				));
 			}

@@ -11,7 +11,9 @@ final class StressCounts {
 		"абвгдежзийклмнопрстуфхцчшщъьюяАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯ";
 
 	interface Observer {
-		void accept(BulgarianStress analysis, ResourceLocation location, long record);
+		void accept(
+			BulgarianStress analysis, ResourceLocation location, long record, Integer subrecord
+		);
 	}
 
 	private final Observer observer;
@@ -64,7 +66,19 @@ final class StressCounts {
 		headers++;
 	}
 
+	boolean tracing() { return trace; }
+
+	void projected(long visits, long filtered) {
+		payloads = Math.addExact(payloads, visits);
+		records = Math.addExact(records, filtered);
+		headers = Math.addExact(headers, filtered);
+	}
+
 	void accept(String original) {
+		accept(original, location, trace ? Math.incrementExact(records - startRecord) : 0, null);
+	}
+
+	void accept(String original, ResourceLocation where, long input, Integer subrecord) {
 		records = Math.incrementExact(records);
 		var spaces = SPACE.matcher(original);
 		int start = spaces.lookingAt() ? spaces.end() : 0;
@@ -80,10 +94,12 @@ final class StressCounts {
 			}
 			end = spaces.start();
 		}
-		observe(BulgarianStress.analyze(original.substring(start, end)));
+		observe(BulgarianStress.analyze(original.substring(start, end)), where, input, subrecord);
 	}
 
-	private void observe(BulgarianStress analysis) {
+	private void observe(
+		BulgarianStress analysis, ResourceLocation where, long input, Integer subrecord
+	) {
 		if (analysis.isStandaloneGraveI()) {
 			standaloneGraveI++;
 			return;
@@ -99,7 +115,7 @@ final class StressCounts {
 			if (analysis.positions().size() > 1) multiple++;
 		}
 		if (observer != null) {
-			observer.accept(analysis, location, trace ? records - startRecord : 0);
+			observer.accept(analysis, where, input, subrecord);
 		}
 	}
 

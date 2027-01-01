@@ -356,3 +356,22 @@ Check four JSON Lines decisions from A and three from B, both планина́ l
 the two missing-only files and the completion receipts. Confirm A3-only
 permissions fail with PERMISSION_DENIED. Repeat the stress heap, offline
 verification and Turtle checks with the regenerated runtime path.
+
+### Audit projection heap check
+
+After standalone Audit verification, run from the repository root on JDK 25.
+The probe reads the synthetic review template from the Audit module. It
+generates TSV and XML files each over 39 MiB and counts both concurrently
+with a shared 32 MiB heap. It checks every counter against the generation
+pattern, including one TSV header and two strings per XML entry. Expect
+`10000/40000` and `50000/80000` in order.
+
+```sh
+(cd lingua-bg-audit && java -Xmx32m \
+  -cp "target/test-classes:target/classes:$(cat target/runtime-path.txt)" \
+  eu.ideya.lingua.bg.audit.ProjectionHeapCheck)
+```
+
+Run the [reviewed example](lingua-bg-audit/README.md#reviewed-tsv-and-xml-example)
+on both launch paths. Compare the 3/4 summary and the two directions of
+findings, including XML subrecords 1 and 2. Repeat the stress heap check.

@@ -195,6 +195,13 @@ is undefined without eligible forms. One traversal feeds all counters.
 Selection or integrity failure withholds the whole result. The default
 Turtle selection remains unchanged.
 
+**Implemented in Audit** · `add-profile-word-observations`
+
+Reviewed A3 and A4 inputs can now select a single TSV column or XML texts.
+The [example](lingua-bg-audit/README.md#reviewed-tsv-and-xml-example) checks
+header filtering and two links into one XML entry. Multi-field inventories,
+POS statistics and JSON projections remain future work.
+
 ### A4 · `compare-stressed-forms`
 
 **Implemented in Audit** · `word-comparison` and `audit-findings`
@@ -507,12 +514,11 @@ decision and an access check before claiming availability.
 
 ## Later changes to choose by need
 
-Start P1 with the TSV case below. Split out the other adapters when a
+Build P1 on the reviewed TSV and XML selectors. Add other adapters when a
 reviewed input requires them. Use synthetic fixtures for library tests.
 
 | Candidate change | Prerequisite | First useful acceptance test |
 | --- | --- | --- |
-| `add-profile-word-observations` | M1, first part of P1 | Read a TSV column, XML forms or JSON fields through existing profile projections. Reconcile JSON Lines with record provenance, including a filtered header and two forms selected from one XML element. |
 | `add-conllu-word-observations` | M1, as needed in P1 | Count integer word rows only, keep FORM and LEMMA separate, and retain sentence and row positions only if permitted. Avoid double-counting multiword tokens and empty nodes. |
 | `join-ontolex-forms` | R3 and S1 | Connect entries to canonical and other forms even when the linking statement arrives last. Preserve graph scope, ambiguous links and permitted evidence. |
 | `audit-lexical-quality` | A3 and A4 | Export a misplaced mark, suspicious script mixture and inconsistent variants as separate reviewable findings. Keep a legitimate stress variant without rewriting the source. |

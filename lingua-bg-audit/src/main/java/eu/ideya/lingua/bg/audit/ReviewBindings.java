@@ -93,7 +93,8 @@ final class ReviewBindings {
 				if (!identity.equals(manifest.identity())) {
 					throw new VerificationException(attempt, "SOURCE_MISMATCH");
 				}
-				var profile = profile(entry);
+				var loaded = profile(entry);
+				var profile = loaded.json();
 				var resource = profile.getAsJsonObject("resource");
 				require(resource.get("id").getAsString().equals(identity.id()));
 				require(resource.get("release").getAsString().equals(identity.release()));
@@ -112,7 +113,7 @@ final class ReviewBindings {
 					StressComparison.checkRole(role);
 					require(role.equals(targets.getFirst()));
 					if (use == Use.COUNT) require(role.equals("form"));
-					formFormat(profile);
+					words(loaded, role);
 				}
 				var fields = Set.copyOf(targets);
 				// A persistent destination also requires RETAIN under ScopeValidator.
@@ -142,18 +143,21 @@ final class ReviewBindings {
 		return role;
 	}
 
-	private JsonObject profile(Input entry) throws VerificationException {
+	private record Profile(ResourceProfile validated, JsonObject json) {}
+
+	private Profile profile(Input entry) throws VerificationException {
 		byte[] bytes = read(entry.profile());
 		try {
-			ResourceProfile.load(new ByteArrayInputStream(bytes));
-			return JsonParser.parseString(new String(bytes, UTF_8)).getAsJsonObject();
+			var validated = ResourceProfile.load(new ByteArrayInputStream(bytes));
+			var json = JsonParser.parseString(new String(bytes, UTF_8)).getAsJsonObject();
+			return new Profile(validated, json);
 		} catch (IOException | RuntimeException e) {
 			throw new VerificationException(attempt, "BINDING_MISMATCH");
 		}
 	}
 
 	Mapping mapping(Input entry) throws VerificationException {
-		var profile = profile(entry);
+		var profile = profile(entry).json();
 		return new Mapping(
 			profile.get("id").getAsString(),
 			profile.get("version").getAsString(),
@@ -161,35 +165,43 @@ final class ReviewBindings {
 		);
 	}
 
+	WordInput forms(Input entry) throws VerificationException {
+		return words(profile(entry), entry.fields().getFirst());
+	}
+
 	// ResourceProfile.load has already checked selector types and allowed settings.
-	private static Format formFormat(JsonObject profile) {
+	private static WordInput words(Profile loaded, String role) {
+		var profile = loaded.json();
 		var field = profile.getAsJsonArray("fields").get(0).getAsJsonObject();
-		return switch (profile.getAsJsonObject("input").get("format").getAsString()) {
-			case "text" -> {
-				require(field.get("line").getAsBoolean());
-				yield Format.TEXT;
-			}
+		var input = profile.getAsJsonObject("input");
+		var container = options(profile.getAsJsonObject("container"));
+		return switch (input.get("format").getAsString()) {
+			case "text" -> new StressInput(Format.TEXT, container, settings(input));
 			case "hunspell-dic" -> {
 				var path = field.getAsJsonArray("path");
 				require(path.size() == 1 && path.get(0).getAsString().equals("word"));
-				yield Format.HUNSPELL_DIC;
+				yield new StressInput(Format.HUNSPELL_DIC, container, settings(input));
+			}
+			case "tsv" -> {
+				boolean header = input.has("header") && input.get("header").getAsBoolean();
+				yield new ProjectedInput(loaded.validated(), container, role, false, header);
+			}
+			case "xml" -> {
+				require(field.has("texts"));
+				yield new ProjectedInput(loaded.validated(), container, role, true, false);
 			}
 			default -> throw new IllegalArgumentException();
 		};
 	}
 
-	StressInput forms(Input entry) throws VerificationException {
-		var profile = profile(entry);
-		var input = profile.getAsJsonObject("input");
+	private static TextFormatOptions settings(JsonObject input) {
 		var d = TextFormatOptions.DEFAULT;
-		var settings = new TextFormatOptions(
+		return new TextFormatOptions(
 			input.has("stripInitialBom") && input.get("stripInitialBom").getAsBoolean(),
 			input.has("maxRecordBytes")
 				? input.get("maxRecordBytes").getAsInt() : d.maxRecordBytes(),
 			d.maxFields()
 		);
-		var container = options(profile.getAsJsonObject("container"));
-		return new StressInput(formFormat(profile), container, settings);
 	}
 
 	private static ContainerOptions options(JsonObject c) {

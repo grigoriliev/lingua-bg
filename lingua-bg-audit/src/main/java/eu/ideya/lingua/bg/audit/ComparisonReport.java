@@ -49,12 +49,9 @@ final class ComparisonReport {
 		return row;
 	}
 
-	private static String configuration(Comparison c, String role, StressInput input) {
-		var config = policy(c);
+	private static void legacy(JsonObject config, StressInput input) {
 		var reader = input.settings();
 		var container = input.container();
-		var limits = c.request.limits();
-		config.addProperty("role", role);
 		config.addProperty("format", input.format().name());
 		config.addProperty("encoding", "UTF-8");
 		config.addProperty("stripInitialBom", reader.stripInitialBom());
@@ -67,6 +64,21 @@ final class ComparisonReport {
 		config.addProperty("maxDepth", container.maxDepth());
 		config.addProperty("maxEntries", container.maxEntries());
 		config.addProperty("maxBytes", container.maxBytes());
+	}
+
+	private static String configuration(
+		Comparison c, Selection side, WordInput input, int index
+	) {
+		var config = policy(c);
+		var limits = c.request.limits();
+		config.addProperty("role", side.role);
+		switch (input) {
+			case StressInput legacy -> legacy(config, legacy);
+			case ProjectedInput projection -> {
+				config.addProperty("format", projection.xml() ? "XML" : "TSV");
+				config.addProperty("extractionConfigSha256", side.extractionHashes.get(index));
+			}
+		}
 		config.addProperty("groups", limits.groups());
 		config.addProperty("patterns", limits.patterns());
 		config.addProperty("spellings", limits.spellings());
@@ -86,7 +98,7 @@ final class ComparisonReport {
 			input.addProperty("input", i + 1);
 			input.addProperty("bytes", file.bytes());
 			input.addProperty("sha256", file.sha256());
-			input.addProperty("configurationSha256", configuration(c, side.role, settings));
+			input.addProperty("configurationSha256", configuration(c, side, settings, i));
 			if (side.side instanceof Reviewed r) {
 				var entry = r.collection().inputs().get(i);
 				var mapping = side.reviews.mapping(entry);
@@ -99,7 +111,7 @@ final class ComparisonReport {
 				input.addProperty("profileVersion", mapping.version());
 			} else {
 				input.addProperty("authority", "caller");
-				input.addProperty("profile", switch (settings.format()) {
+				input.addProperty("profile", switch (((StressInput) settings).format()) {
 					case TEXT -> "line";
 					case HUNSPELL_DIC -> "word";
 				});

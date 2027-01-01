@@ -397,10 +397,28 @@ Direct input asserts that you may process the file locally. It supplies no
 study authorization. For a reviewed collection keep the trusted root and
 all inputs stationary throughout. Every call checks all metadata pins and
 reviews before artifact access. Require language `bg`, only target `form`,
-and either text `"line":true` or hunspell-dic `"path":["word"]`. Each
+and one of the following reviewed selectors. Each
 review must allow PROCESS and TRANSFORM for form in memory. Record order,
 identifiers and positions can remain forbidden. The lemma example above
 remains for inventory verification.
+
+| Profile input | Sole field selector | Unit |
+| --- | --- | --- |
+| text | `"line":true` | One line |
+| hunspell-dic | `"path":["word"]` | One dictionary word |
+| tsv with `"header":true` | `"column":"form"` (exact column name) | One cell per data row |
+| tsv without a header | `"index":2` (one-based) | One cell per row |
+| xml | `"texts":["form"]` | Each matching element’s descendant text |
+
+Use the [version 1 profile rules](../lingua-bg-interchange/README.md#resource-profiles).
+Resolve headers independently in each member and count each as one header record.
+XML selects relative to each `recordPath` match or the document root by default.
+An empty array contributes zero records, an empty string contributes one layout
+record, and repeated strings count separately. The default JSON Lines limit
+of 8 MiB applies to each projected object, including escapes and array syntax.
+A missing column, invalid header, malformed document or oversized projection
+fails the whole request with RECORD_FAILED. Supply exactly one member name
+per archive even through compression.
 
 Audit checks each whole artifact before decoding any and again after
 traversal, including skipped content. These checks cannot detect every
@@ -483,8 +501,9 @@ class Count {
 
 Both sides must authorize the requested use independently, even for identical
 bytes. Direct files rely on caller permission. For a study use pinned reviews
-and keep them with their credit and notices. Only Bulgarian text lines or
-Hunspell dictionary words projected to the sole field form or lemma qualify.
+and keep them with their credit and notices. Use one original Bulgarian field per side,
+form or lemma. Reviewed inputs support all [stress selectors](#stress-coverage).
+Direct inputs support text and Hunspell dictionary words.
 Check grants on the original fields before mapping B to A's role.
 
 | Mode | Operations on each field | Record evidence |
@@ -535,7 +554,8 @@ of variants. Each marked origin key contributes one decision.
   patterns in integer list order with counts, a multiple-position flag and
   links in traversal order. Resolve each link through its side and one-based
   input in `report.json`. Archive positions and payload records start at one
-  including headers and blanks. Compression steps use zero. Subrecord is
+  including headers and blanks. Compression steps use zero. XML subrecords index the
+  complete texts array from one before exclusions. Other subrecords are
   null. Malformed mark indices count NFD code points from zero.
 * `findings.tsv` has no header. Only ABSENT keys contribute rows, one per
   distinct trimmed marked candidate in Java string order within the key.
@@ -639,3 +659,44 @@ DISJOINT 1
 PARTIAL 0
 COVERED 1
 ```
+
+### Reviewed TSV and XML example
+
+From the repository root with JDK 25 after the standalone build, generate
+a count-only review and a separate comparison pair with record permissions.
+
+```sh
+work=$(mktemp -d)
+dir=lingua-bg-audit/target
+path="$dir/lingua-bg-audit-0.1.0-SNAPSHOT.jar:$(cat "$dir/runtime-path.txt")"
+main=eu.ideya.lingua.bg.audit.LinguaBGAudit
+python3 lingua-bg-audit/example.py "$work/count" --projected
+java -cp "$path" "$main" stress --collection "$work/count/collection.json" --root "$work/count"
+root="$work/pair"
+python3 lingua-bg-audit/example.py "$root" --projected --compare
+for side in A B; do
+  java -cp "$path" "$main" compare \
+    --a --collection "$root/A.json" --root "$root" \
+    --b --collection "$root/B.json" --root "$root" \
+    --from "$side" --findings jsonl --run "$work/$side"
+  cat "$work/$side/findings.jsonl"
+done
+```
+
+The count selects two copies of кни́га from TSV and вода́ and град from XML.
+Expect 2 payloads, 5 records including 1 header, 4 eligible, 3 marked and
+coverage `"3/4"`. Tracing is disabled for this review.
+
+For comparison the XML entry contains книга and вода́. Expect UNMARKED_ONLY
+for книга from A and ABSENT for вода from B. The TSV links have records
+2 and 3 with null subrecords. Both XML links have record 1, with subrecord
+1 for книга and 2 for вода́. Each directory includes a separate report and
+completion receipt. The POS column is outside the reviewed projection.
+
+For projected inputs the configuration digest hashes compact UTF-8 JSON
+without LF. Use the report's ordered fields from schemaVersion through
+mapping, followed by role, format (`TSV` or `XML`), extractionConfigSha256
+(the successful Interchange configSha256), then groups, patterns, spellings,
+textBytes, positions, links and rowBytes. The profile pin covers the original
+bytes. Audit discards both extraction streams after checking totals and
+digests. Only JSON Lines findings require record events.

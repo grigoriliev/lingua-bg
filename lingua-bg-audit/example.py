@@ -38,6 +38,12 @@ def entry(name, artifact, container, dictionary=False):
         "container": container, "input": {"format": "hunspell-dic" if dictionary else "text"},
         "fields": [{"target": target, **({"path": ["word"]} if dictionary else {"line": True})}]
     }
+    if artifact.endswith(".tsv"):
+        profile.update(input={"format": "tsv", "header": True},
+                       fields=[{"target": target, "column": "form"}])
+    if artifact.endswith(".xml"):
+        profile.update(input={"format": "xml", "recordPath": ["words", "entry"]},
+                       fields=[{"target": target, "texts": ["form"]}])
     return {
         "id": name, "artifact": artifact, "source": identity,
         "manifest": write(name + "-review.json", review),
@@ -46,12 +52,25 @@ def entry(name, artifact, container, dictionary=False):
     }
 
 
-compare = sys.argv[2:] == ["--compare"]
-forms = compare or sys.argv[2:] == ["--forms"]
+projected = sys.argv[2:] in (["--projected"], ["--projected", "--compare"])
+compare = sys.argv[2:] in (["--compare"], ["--projected", "--compare"])
+forms = projected or compare or sys.argv[2:] == ["--forms"]
 target = "form" if forms else "lemma"
 root = Path(sys.argv[1])
 root.mkdir()
 template = Path(__file__).parent / "src/main/resources/source/restricted.json"
+if projected:
+    (root / "rows.tsv").write_text("form\tpos\nкни́га\tN\nкни́га\tV\n", encoding="utf-8")
+    first, second = ("книга", "вода́") if compare else ("вода́", "град")
+    xml = f"<words><entry><form>{first}</form><form>{second}</form></entry><entry/></words>"
+    (root / "words.xml").write_text(xml, encoding="utf-8")
+    inputs = [entry("rows", "rows.tsv", {}), entry("entries", "words.xml", {})]
+    groups = {"A": inputs[:1], "B": inputs[1:]} if compare else {"collection": inputs}
+    for name, items in groups.items():
+        write(name + ".json", {"schemaVersion": 1, "id": name, "revision": "1",
+                               "toolRevision": "example-1", "inputs": items})
+    sys.exit(0)
+
 text = "кни́га\nвода́\nвъ́лна\nград\nпланина́\nпланина́\n" if forms else "книга\n"
 dic = "5\nкнига/A\nвода́\nвълна́\nград\nрека́\n" if forms else "дума\n"
 (root / "words.txt").write_bytes(text.encode())

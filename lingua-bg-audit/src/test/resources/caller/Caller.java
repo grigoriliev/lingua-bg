@@ -41,6 +41,11 @@ public class Caller {
 			assert summary.equals(new Summary(2, 12, 8, 3, 0, 1, 0, 0, 0, 0, 0));
 			assert summary.coverage().orElseThrow().toString().equals("8/11");
 		}
+		try (var input = Files.newInputStream(Path.of("projected.json"))) {
+			var summary = StressCoverage.count(SourceCollection.load(input), Path.of("projected"));
+			assert summary.equals(new Summary(2, 5, 3, 1, 0, 1, 0, 0, 0, 0, 0));
+			assert summary.coverage().orElseThrow().toString().equals("3/4");
+		}
 		var left = new Direct(Path.of("words.txt"), Format.TEXT, List.of(), "bg", "form");
 		var right = new Direct(Path.of("bg.dic"), Format.HUNSPELL_DIC, List.of(), "bg", "form");
 		var output = new StressComparison.Findings(StressComparison.Format.TSV, Path.of("missing"));

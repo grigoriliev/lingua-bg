@@ -65,11 +65,25 @@ class StressCommandTest {
 
 	@ParameterizedTest
 	@EnumSource
+	void projected(Launch launch) throws Exception {
+		var fixture = new CollectionFixture(work.resolve("root"));
+		fixture.projections();
+		var file = Files.writeString(work.resolve("side"), fixture.collection.toString());
+		var command = "stress --collection side --root root";
+		check(launch, new Result(0, JSON.formatted(2, 5, 4, 3, 1, 1, "\"3/4\""), ""), command);
+		fixture.projection("bad", new byte[] {-1}, CollectionFixture.XML, CollectionFixture.TEXTS);
+		Files.writeString(file, fixture.collection.toString());
+		check(launch, new Result(1, "", "RECORD_FAILED\n"), command);
+	}
+
+	@ParameterizedTest
+	@EnumSource
 	void syntax(Launch launch) throws Exception {
 		var usage = "Usage: lingua-bg-audit stress (--input FILE --format FORMAT " +
 			"[--member NAME]... | --collection FILE --root DIR)\n";
 		for (var args : List.of(
-			"--input a", "--input - --format text", "--collection https://a --root b",
+			"--input a --format tsv", "--input a --format xml", "--input a",
+			"--input - --format text", "--collection https://a --root b",
 			"--input a --format hunspell-aff", "--input a --format text --member ",
 			"--format text --input a", "--collection a --root b --member c",
 			"--input a --format text --format text", "--input a --format text --other x"

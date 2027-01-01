@@ -36,6 +36,7 @@ final class ComparisonInputs {
 		final Side side;
 		final String role;
 		final ReviewBindings reviews;
+		final List<String> extractionHashes = new ArrayList<>();
 		final List<ArtifactPass> files = new ArrayList<>();
 
 		Selection(Side side, Use use) throws VerificationException {
@@ -62,7 +63,7 @@ final class ComparisonInputs {
 			}
 		}
 
-		StressInput settings(int index) throws VerificationException {
+		WordInput settings(int index) throws VerificationException {
 			if (side instanceof Reviewed r) {
 				return reviews.forms(r.collection().inputs().get(index));
 			}
@@ -82,7 +83,7 @@ final class ComparisonInputs {
 				start.accept(i + 1);
 				file.stable(attempt);
 				try {
-					settings(i).visit(file.path(), counts);
+					extractionHashes.add(settings(i).visit(file, counts));
 				} finally {
 					file.stable(attempt);
 				}

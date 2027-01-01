@@ -74,6 +74,15 @@ and whole-file checks with source verification and request form processing and
 transformation in memory. Direct and reviewed runs feed typed Interchange
 records to one accumulator using Core analysis. Only totals survive a run.
 
+Reviewed TSV and XML use ResourceProfiles.run with two bounded in-memory
+JSON Lines sinks. Audit verifies the source against ArtifactPass, reconciles
+output bytes and records with the extraction summary and counts each selected
+string separately. Each TSV header counts once. Only authorized JSON Lines
+comparisons pair one pending object with a record event. Links use the
+payload-local input and, for XML, the original one-based array index.
+Comparison reports bind the effective extraction configuration digest.
+Source verification continues to inventory payloads without decoding them.
+
 The [compare command](lingua-bg-audit/README.md#compare-stressed-forms)
 uses the same synchronous classifier. Counting retains only counters.
 Comparison keeps bounded sorted groups and complete position vectors for both

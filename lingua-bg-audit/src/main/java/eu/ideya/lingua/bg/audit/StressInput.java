@@ -12,7 +12,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 
-record StressInput(Format format, ContainerOptions container, TextFormatOptions settings) {
+record StressInput(Format format, ContainerOptions container, TextFormatOptions settings)
+	implements WordInput {
+	@Override
+	public String visit(ArtifactPass file, StressCounts counts) throws StressException {
+		visit(file.path(), counts);
+		return null;
+	}
+
 	void visit(Path path, StressCounts counts) throws StressException {
 		try {
 			long before = counts.payloads();

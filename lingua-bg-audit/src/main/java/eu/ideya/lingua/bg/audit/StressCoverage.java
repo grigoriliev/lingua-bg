@@ -48,6 +48,8 @@ public final class StressCoverage {
 
 	/**
 	 * Count only reviewed bg form projections under a trusted, stationary local root.
+	 * Select a text line, dictionary word, TSV column or XML texts. Each TSV header
+	 * counts once. Each selected XML string counts once, including empty strings.
 	 * Each call checks PROCESS and TRANSFORM in memory without record evidence,
 	 * verifies all whole artifacts before decoding and checks them again after.
 	 * Audit closes all files it opens and returns only totals. The caller owns
@@ -74,7 +76,7 @@ public final class StressCoverage {
 				var file = files.get(i);
 				file.stable(attempt);
 				try {
-					input.visit(file.path(), counts);
+					input.visit(file, counts);
 				} finally {
 					file.stable(attempt);
 				}

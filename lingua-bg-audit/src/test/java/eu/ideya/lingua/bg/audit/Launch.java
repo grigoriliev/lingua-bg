@@ -49,6 +49,9 @@ enum Launch {
 		var forms = new CollectionFixture(work.resolve("forms"));
 		forms.forms();
 		Files.writeString(work.resolve("forms.json"), forms.collection.toString());
+		var projected = new CollectionFixture(work.resolve("projected"));
+		projected.projections();
+		Files.writeString(work.resolve("projected.json"), projected.collection.toString());
 		var fixture = new CollectionFixture(work.resolve("tree"));
 		fixture.add("caller", new byte[0]);
 		Files.writeString(work.resolve("side.json"), fixture.collection.toString());

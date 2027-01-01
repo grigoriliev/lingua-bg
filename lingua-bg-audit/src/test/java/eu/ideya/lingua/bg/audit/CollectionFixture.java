@@ -34,6 +34,35 @@ final class CollectionFixture {
 		return entry;
 	}
 
+	JsonObject projection(String id, byte[] bytes, String input, String field) throws Exception {
+		var entry = form(id, bytes, false);
+		var profile = metadata(entry, "profile");
+		profile.add("input", json(input));
+		profile.getAsJsonArray("fields").set(0, json(field));
+		pin(entry, "profile", profile);
+		return entry;
+	}
+
+	static final String TSV = """
+		{"format":"tsv","header":true}
+		""";
+	static final String COLUMN = """
+		{"target":"form","column":"form"}
+		""";
+	static final String XML = """
+		{"format":"xml","recordPath":["words","entry"]}
+		""";
+	static final String TEXTS = """
+		{"target":"form","texts":["form"]}
+		""";
+
+	void projections() throws Exception {
+		var rows = "form\tpos\nкни́га\tN\nкни́га\tV\n";
+		var entries = "<words><entry><form>вода́</form><form>град</form></entry><entry/></words>";
+		projection("rows", rows.getBytes(UTF_8), TSV, COLUMN);
+		projection("entries", entries.getBytes(UTF_8), XML, TEXTS);
+	}
+
 	void forms() throws Exception {
 		form("text", StressFixture.A, false);
 		form("dic", StressFixture.zip("bg.dic", StressFixture.B), true);
