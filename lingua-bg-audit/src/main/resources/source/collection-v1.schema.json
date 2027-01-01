@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "revision", "toolRevision", "inputs"],
+  "properties": {
+    "schemaVersion": {"type": "integer", "const": 1},
+    "id": {"$ref": "#/$defs/token"},
+    "revision": {"$ref": "#/$defs/token"},
+    "toolRevision": {"$ref": "#/$defs/token"},
+    "inputs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/input"}}
+  },
+  "$defs": {
+    "token": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$", "maxLength": 64},
+    "path": {
+      "type": "string",
+      "pattern": "^(?!\\.{1,2}(?:/|$))(?!.*?/\\.{1,2}(?:/|$))[^/:\\\\\\x00-\\x1f\\x7f-\\x9f]+(?:/[^/:\\\\\\x00-\\x1f\\x7f-\\x9f]+)*$"
+    },
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"$ref": "#/$defs/path"},
+        "sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "release", "distribution", "layer", "artifactSha256"],
+      "properties": {
+        "id": {"$ref": "#/$defs/token"},
+        "release": {"$ref": "#/$defs/token"},
+        "distribution": {"$ref": "#/$defs/token"},
+        "layer": {"$ref": "#/$defs/token"},
+        "artifactSha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "artifact", "source", "manifest", "profile", "language", "fields", "encoding"],
+      "properties": {
+        "id": {"$ref": "#/$defs/token"},
+        "artifact": {"$ref": "#/$defs/path"},
+        "source": {"$ref": "#/$defs/source"},
+        "manifest": {"$ref": "#/$defs/pin"},
+        "profile": {"$ref": "#/$defs/pin"},
+        "language": {"$ref": "#/$defs/token"},
+        "fields": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/token"}},
+        "encoding": {"const": "UTF-8"}
+      }
+    }
+  }
+}

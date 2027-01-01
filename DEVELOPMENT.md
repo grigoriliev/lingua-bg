@@ -28,18 +28,19 @@ mvn -f ../simplicity/pom.xml install
 mvn clean verify
 ```
 
-The reactor uses the matching Core from this build without installing it. For Core alone run `mvn -pl lingua-bg-core clean verify`. For Audit with its reactor prerequisites run `mvn -pl lingua-bg-audit -am clean verify`.
+The reactor uses matching Core and Interchange from this build without installing them. For Core alone run `mvn -pl lingua-bg-core clean verify`. For Audit with its reactor prerequisites run `mvn -pl lingua-bg-audit -am clean verify`.
 
-Run `mvn install` from the root before the smoke checks below. This installs the aggregator POM and all three modules locally so the separate Audit classpath command sees the current Core. The root POM explicitly skips deployment. Module deployment profiles remain independent.
+Run `mvn install` from the root before the smoke checks below. This installs the aggregator POM and all three modules locally so the separate Audit classpath command sees current Core and Interchange. The root POM explicitly skips deployment. Module deployment profiles remain independent.
 
 For standalone builds after installing Simplicity, use the following sequence.
 
 ```sh
 mvn -f lingua-bg-core/pom.xml clean install
+mvn -f lingua-bg-interchange/pom.xml clean install
 mvn -f lingua-bg-audit/pom.xml clean verify
 ```
 
-For standalone Audit builds, install Core again after changes so Audit sees the new JAR. Use `mvn -f lingua-bg-core/pom.xml test` or `mvn -f lingua-bg-audit/pom.xml test` for the individual test phase. Both full builds already run it. No test profiles, external test services, required application environment variables, coverage gate or configured static analysis. Enforcer 3.7.0 is declared without a bound rule execution. Mutable snapshots and lifecycle defaults limit reproducibility. Build output goes in each target/ and can appear as untracked files.
+For standalone Audit builds, install matching Core and Interchange again after changes and regenerate runtime paths. Use `mvn -f lingua-bg-core/pom.xml test` or `mvn -f lingua-bg-audit/pom.xml test` for the individual test phase. Both full builds already run it. No test profiles, external test services, required application environment variables, coverage gate or configured static analysis. Enforcer 3.7.0 is declared without a bound rule execution. Mutable snapshots and lifecycle defaults limit reproducibility. Build output goes in each target/ and can appear as untracked files.
 
 ## Core characterization tests
 
@@ -59,7 +60,7 @@ any baseline data.
 
 Run `mvn -pl lingua-bg-audit -am test` on JDK 25. Check the Surefire summaries
 for AuditCallerTest and AuditCliTest. Audit fails verification if no tests run
-or an assertion fails. Maven supplies the reactor Core and runtime dependencies.
+or an assertion fails. Maven supplies the reactor Core, Interchange and runtime dependencies.
 The tests compile an external Java caller and launch the CLI in separate JVMs
 on the classpath and module path. They need no external data. Review the
 [fixture notes](lingua-bg-audit/src/test/resources/README.md) before changing
@@ -277,3 +278,14 @@ dir=lingua-bg-interchange/target
 java -Xmx32m -cp "$dir/test-classes:$dir/classes:$(cat "$dir/cp.txt")" \
   eu.ideya.lingua.bg.interchange.RdfHeapCheck
 ```
+
+### Offline Audit verification
+
+Run the [collection example](lingua-bg-audit/README.md#offline-collections)
+on both packaged launch paths. Compare inventories byte for byte and check
+the configuration vectors and software hashes in report.jsonl against the
+generated runtime path. Check for one Log4j SLF4J provider. Expect distinct
+attempt IDs, a failed replay after changing the word list and a failed
+Java recheck after changing the report. Keep each destination outside its
+input tree. The Python generator is optional for Maven tests, which build
+their own fixtures.

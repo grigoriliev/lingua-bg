@@ -8,7 +8,7 @@ context: |
   Read ARCHITECTURE.md for exported contracts, packed UIDs and ordered lexemes.
   Follow DEVELOPMENT.md for reactor and standalone Maven builds and smoke checks.
   Develop and test on JDK 25. Compile Core for Java 11, Audit, Interchange and all tests for Java 25.
-  Install Simplicity before root verification. Install Core before standalone Audit builds. Interchange builds independently. All three modules have self-contained tests. Check Audit callers and CLI behavior on both launch paths.
+  Install Simplicity before root verification. Install matching Core and Interchange before standalone Audit builds. Interchange builds independently. All three modules have self-contained tests. Check Audit callers and CLI behavior on both launch paths.
   Treat JPMS exports, Java signatures, dictionary files and CLI output as compatibility surfaces.
   Keep container types separate from record formats. Check both launch paths with all Interchange runtime dependencies.
 

@@ -18,15 +18,49 @@ final class SourceCommand {
 
 	private SourceCommand() {}
 
+	private static boolean local(String value) {
+		return !value.isBlank() && !value.startsWith("-") &&
+			(!value.matches("(?s)[A-Za-z][A-Za-z0-9+.-]*:.*") ||
+			java.io.File.separatorChar == '\\' && value.matches("[A-Za-z]:.*"));
+	}
+
+	private static int verify(String[] args) {
+		if (
+			args.length != 8 ||
+			!args[2].equals("--collection") || !local(args[3]) ||
+			!args[4].equals("--root") || !local(args[5]) ||
+			!args[6].equals("--run") || !local(args[7])
+		) {
+			write(System.err,
+				"Usage: lingua-bg-audit source verify --collection FILE --root DIR --run DIR\n");
+			return 2;
+		}
+		try {
+			var file = Path.of(args[3]);
+			LocalFiles.regular(file);
+			SourceCollection collection;
+			try (var input = Files.newInputStream(file)) {
+				collection = SourceCollection.load(input);
+			}
+			SourceVerification.verify(collection, Path.of(args[5]), Path.of(args[7]));
+			write(System.out, "VERIFIED\n");
+			return 0;
+		} catch (SourceCollection.LoadException e) {
+			return error(e.reason().name());
+		} catch (VerificationException e) {
+			return error(e.code());
+		} catch (IOException | RuntimeException e) {
+			return error("INPUT_IO");
+		}
+	}
+
 	static int run(String[] args) {
+		if (args.length > 1 && args[1].equals("verify")) return verify(args);
 		if (
 			args.length != 4 ||
 			!(args[1].equals("validate") || args[1].equals("explain")) ||
 			!args[2].equals("--manifest") ||
-			args[3].isBlank() ||
-			args[3].startsWith("-") ||
-			args[3].matches("(?s)[A-Za-z][A-Za-z0-9+.-]*:.*") &&
-			!(java.io.File.separatorChar == '\\' && args[3].matches("[A-Za-z]:.*"))
+			!local(args[3])
 		) {
 			write(System.err, USAGE);
 			return 2;

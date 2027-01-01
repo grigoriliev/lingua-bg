@@ -26,12 +26,12 @@ Standalone Core, selected Core and full reactor verification passed. An offline 
 The repository SHALL build the selected modules on JDK 25 using matching reactor dependencies and preserve the java-compatibility requirements.
 
 #### Scenario: Full build without installed Core
-- **WHEN** a developer runs `mvn clean verify` at the root with compatible Simplicity and other external dependencies available but no installed Core
-- **THEN** Maven builds Core before Audit and produces Core, Audit and Interchange JARs without installing Core
+- **WHEN** a developer runs `mvn clean verify` at the root with compatible Simplicity and other external dependencies available but neither Core nor Interchange installed
+- **THEN** Maven builds Core and Interchange before Audit and produces Core, Audit and Interchange JARs without installing Core or Interchange
 
 #### Scenario: Audit with prerequisites
-- **WHEN** a developer runs `mvn -pl lingua-bg-audit -am clean verify` with an outdated local Core snapshot of the same version
-- **THEN** Audit uses the Core built from this checkout
+- **WHEN** a developer runs `mvn -pl lingua-bg-audit -am clean verify` with outdated local Core and Interchange snapshots of the same versions
+- **THEN** Audit uses both Core and Interchange built from this checkout
 
 #### Scenario: Core alone
 - **WHEN** a developer runs `mvn -pl lingua-bg-core clean verify`
@@ -45,8 +45,8 @@ The repository SHALL build the selected modules on JDK 25 using matching reactor
 All three module POMs SHALL remain buildable without resolving the aggregator as a parent.
 
 #### Scenario: Separate builds
-- **WHEN** a developer installs Core through its own POM and verifies Audit through its own POM with external dependencies available
-- **THEN** both builds succeed without an installed aggregator
+- **WHEN** a developer installs Core and Interchange through their own POMs and verifies Audit through its own POM with external dependencies available
+- **THEN** all three builds succeed without an installed aggregator
 
 #### Scenario: Standalone Interchange
 - **WHEN** a developer runs `mvn -f lingua-bg-interchange/pom.xml clean verify` with its external dependencies available
@@ -100,11 +100,11 @@ The default Interchange test phase SHALL run self-contained checks of record tra
 - **THEN** Maven fails verification
 
 ### Requirement: Audit regression checks
-The default Audit test phase SHALL run self-contained checks of exported Java contracts and local Turtle CLI behavior on JDK 25. Verification SHALL fail on a failed assertion or zero discovered Audit tests.
+The default Audit test phase SHALL run self-contained checks of exported Java contracts, local source verification and local Turtle CLI behavior on JDK 25. Verification SHALL fail on a failed assertion or zero discovered Audit tests.
 
 #### Scenario: Standalone and reactor coverage
 - **GIVEN** normal build prerequisites and no external linguistic data
-- **WHEN** a contributor verifies Audit alone with freshly installed Core, selects Audit with prerequisites or verifies the full reactor
+- **WHEN** a contributor verifies Audit alone with freshly installed Core and Interchange, selects Audit with prerequisites or verifies the full reactor
 - **THEN** Audit reports executed Java caller and CLI tests exercising both classpath and named-module launches
 - **AND** the production Audit JAR excludes test classes and fixtures
 

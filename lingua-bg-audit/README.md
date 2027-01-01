@@ -25,7 +25,7 @@ in addition to schema checks. A blank or missing review reference blocks use.
 describe context. Neither shared bytes nor common parents transfer rights.
 Use `sharesFamily` to exclude unknown families. Rights and `UsagePolicy` are
 immutable declarations. The researcher supplies the identity, mappings,
-language labels and review. Audit does no acquisition, licence interpretation,
+language labels and review. Declaration inspection does no acquisition, licence interpretation,
 review authentication or verification of actual bytes.
 
 Save as `Inspect.java` and run on JDK 25 with the Audit runtime path and
@@ -112,8 +112,8 @@ public class Inventory {
 EVIDENCE_FORBIDDEN
 ```
 
-Use these synthetic examples for development only. M1 must bind real inputs
-to reviewed identities and verify the bytes before study use. Existing RDF
+These examples are synthetic. For study use, [offline collections](#offline-collections)
+bind real inputs to reviewed identities and verify the bytes. Existing RDF
 audits and Interchange extraction calls remain unscoped. Do not fall back
 to them on refusal. Audit cannot police unrelated code or eager adapters.
 
@@ -172,3 +172,198 @@ Failures leave stdout empty. Status 1 prints a single code on stderr,
 `PERMISSION_UNRESOLVED`. Bad arguments including URLs, stdin and extra
 options print usage on stderr with status 2. Prefix a filename beginning
 with a dash with `./`.
+
+## Offline collections
+
+Use one [collection v1](src/main/resources/source/collection-v1.schema.json)
+per side. Generate the example from the repository root with Python 3.
+
+```sh
+work=$(mktemp -d)
+python3 lingua-bg-audit/example.py "$work/tree"
+```
+
+Trust the collection independently. Supply immutable release or checkout
+labels for revision and the actual build revision for toolRevision. Never use
+floating branches or latest. Audit treats both as declarations and never
+performs a checkout. IDs, revisions, field names and profile labels must be
+public opaque tokens. Keep reviews, profiles and artifacts separate in a
+stable local snapshot. Use explicit slash-separated relative paths without
+links, drives, schemes, controls, empty components or dot segments. No discovery
+or downloads occur. The loader applies M0 JSON bounds and token rules, checks
+unique input IDs and rejects artifact paths used as metadata files or their parents.
+
+Save as ListInputs.java and run `java -cp "$path" ListInputs.java "$work/tree"`
+using the runtime path above. Expect plain and archive on separate lines.
+
+```java
+import eu.ideya.lingua.bg.audit.SourceCollection;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+class ListInputs {
+	public static void main(String[] args) throws Exception {
+		try (var stream = Files.newInputStream(Path.of(args[0], "collection.json"))) {
+			var side = SourceCollection.load(stream);
+			for (var input : side.inputs()) System.out.println(input.id());
+		}
+	}
+}
+```
+
+Each entry pins the complete original bytes of the artifact, review and
+[profile](../lingua-bg-interchange/README.md#resource-profiles) by lowercase
+SHA-256. Require exact review ID, release, distribution, layer and artifact
+digest. The profile resource ID and release must match, as must rightsRef
+when supplied. sourceRef is opaque. Declare UTF-8 and the exact nonempty
+ordered list of distinct profile targets. Curators must check selector meaning
+and declare all fields used by later transformations.
+
+Verification checks every review through ScopeValidator before touching any
+artifact or creating output. It requires PROCESS, TRACE and implicit RETAIN
+for every field in the requested language, with Evidence.NONE and a persistent
+local destination. Archive positions identify payloads only. Keep the pinned
+reviews for credit and notices. No export, sharing or future use is authorized.
+
+### Verify a snapshot
+
+Standalone builds now need **both Core and Interchange** installed at matching
+versions. Regenerate the Audit runtime path including Jena, Rio and the single
+Log4j SLF4J provider. Use the JDK 25 setup under [Local inspection](#local-inspection)
+and the fresh example above. Each run must be a new direct child of an
+existing directory outside the input tree.
+
+```sh
+java -cp "$path" "$main" source verify --collection "$work/tree/collection.json" \
+  --root "$work/tree" --run "$work/first"
+cp -R "$work/tree" "$work/copy"
+echo ignored > "$work/copy/unrelated"
+java --module-path "$path" --add-modules ALL-MODULE-PATH \
+  -m "eu.ideya.lingua.bg.audit/$main" source verify --collection "$work/copy/collection.json" \
+  --root "$work/copy" --run "$work/second"
+cmp "$work/first/inventory.jsonl" "$work/second/inventory.jsonl"
+```
+
+Each prints only `VERIFIED` with LF on stdout and exits 0. Both inventories
+are identical. Run the following separately to test drift.
+
+```sh
+echo changed >> "$work/copy/words.txt"
+java -cp "$path" "$main" source verify --collection "$work/copy/collection.json" \
+  --root "$work/copy" --run "$work/drift"
+```
+
+Expect status 1, empty stdout and `DIGEST_MISMATCH` with LF on stderr.
+Other failures use the same framing with INVALID_COLLECTION, UNSUPPORTED_VERSION,
+INPUT_IO, BINDING_MISMATCH, an M0 refusal such as SOURCE_MISMATCH,
+SELECTION_FAILED or OUTPUT_IO. Existing destinations are refused. Bad syntax,
+including reordered arguments, URLs or stdin, exits 2 with only the following
+line on stderr.
+
+```text
+Usage: lingua-bg-audit source verify --collection FILE --root DIR --run DIR
+```
+
+After admission Audit streams all original files to EOF before any visit.
+It visits each in collection order using the profile's effective container
+options, including limits on skipped entries. Matching leaves appear depth
+first in archive order, including duplicates. An empty plain file counts once.
+An empty selection fails. No lexical records are decoded. Audit repeats whole
+file hashing after traversal and checks sizes, timestamps and available file
+keys. Keep stable snapshots throughout. Transient changes restored between
+observations can escape detection. No raw artifact copies are staged.
+
+### Inventory and evidence v1
+
+Files use compact UTF-8 JSON with LF after every object. The example
+`inventory.jsonl` is 363 bytes, SHA-256
+`97ae38bb759da6df5161714ab445ce1c0c971e59490d1f2b863c14257f1762f3`.
+Layers run outermost first with one-based archive positions including
+directories, zero for compression and an empty array for plain files.
+
+```jsonl
+{"schemaVersion":1,"collection":"demo","revision":"1","input":"plain","artifactSha256":"0bb06178d5b6ba0b4518000ed653b86c6dd9f32210615d89f2ec415b894d7552","layers":[]}
+{"schemaVersion":1,"collection":"demo","revision":"1","input":"archive","artifactSha256":"44e1df412a238f75be59b152ec7e57795ebab5e2e4312496d0e5d5c5c1204af9","layers":[{"kind":"ZIP","position":2}]}
+```
+
+Every report.jsonl row starts with schemaVersion, attempt (fresh UUID),
+sequence (from 1) and event. The remaining fields in order are
+
+| Event | Fields |
+| --- | --- |
+| start | collection, revision, collectionSha256, toolRevision, vendor, runtime, launch, command, verificationVersion, software |
+| settings | input, source, release, distribution, layer, expectedSha256, profile, profileVersion, profileSha256, configurationSha256, scopeVersion, policyVersion, then the scope fields below |
+| verified | input, bytes, sha256 |
+| success | payloads, inventoryBytes, inventorySha256 |
+| failure | code |
+
+Supply explicit runtime JARs in launch order. Each software item records
+ordinal (from 1), kind JAR and raw sha256. Directory entries are UNPACKAGED
+without a digest or directory scan. The path-free command is `source verify`.
+A successful report has a settings and verified pair per input. The verified
+event measures the original file. Only a checked receipt establishes completion.
+
+For configurationSha256 hash the following keys in order as compact UTF-8
+JSON without LF, using decimal integers, literal non-ASCII and standard JSON
+escaping. profileSha256 covers the entire profile file, distinct from the
+Interchange projection digest. Use effective options with outer in uppercase.
+The scope fields start at encoding. manifestSha256 identifies the exact review.
+The first example input hashes the following single line to
+`0bba8cb1c648df7bb14b04989f9f0b2970c5bfde23be30b379c5df49544a879a`.
+The second yields `b7458939a5afe438164ede9f57bcdb57d6d6353ccf150d811845dbfb87d898f4`.
+Keep member names private. The report stores only the configuration digest
+and permitted metadata.
+
+```json
+{"verificationVersion":1,"profileSha256":"399b48b238e49f73ddb6c91f9f2ebaaa6847151f05b59b700a4d5df09f47d228","outer":"PLAIN","members":[],"maxDepth":8,"maxEntries":100000,"maxBytes":8589934592,"encoding":"UTF-8","manifestSha256":"b97c4f71e779889981917348351069addb4e0a6656141fca436f8e8cad7e1e19","language":"bg","fields":["lemma"],"uses":["PROCESS","TRACE","RETAIN"],"evidence":"NONE","persistent":true,"outgoing":false,"shared":false,"carriesCredit":false,"carriesNotices":false}
+```
+
+Audit reads both closed files back and publishes complete.json last.
+Its single object contains schemaVersion, attempt, collectionSha256, inputs,
+payloads, inventoryBytes, inventorySha256, reportEvents, reportBytes and
+reportSha256. SHA-256 includes all LF bytes. Preserve the receipt independently
+to guard against wholesale replacement. Local checks detect corruption and
+inconsistency without authenticating the bundle. Discard incomplete results
+even if a report ends with success. Admission failures leave no run directory.
+
+Save as Verify.java. Catch SourceCollection.LoadException for invalid declarations.
+VerificationException exposes code() and attemptId(). Recheck validates the
+bundle alone and reads no input artifacts.
+
+```java
+import eu.ideya.lingua.bg.audit.SourceCollection;
+import eu.ideya.lingua.bg.audit.SourceVerification;
+import eu.ideya.lingua.bg.audit.VerificationException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+class Verify {
+	public static void main(String[] args) throws Exception {
+		var root = Path.of(args[0]);
+		var run = Path.of(args[1]);
+		try {
+			if (args.length == 2) {
+				SourceCollection side;
+				try (var stream = Files.newInputStream(root.resolve("collection.json"))) {
+					side = SourceCollection.load(stream);
+				}
+				SourceVerification.verify(side, root, run);
+			}
+			System.out.println(SourceVerification.check(run).payloads());
+		} catch (VerificationException e) {
+			System.err.println(e.code());
+			System.exit(1);
+		}
+	}
+}
+```
+
+```sh
+java -cp "$path" Verify.java "$work/tree" "$work/java"
+java -cp "$path" Verify.java "$work/tree" "$work/java" check
+echo changed >> "$work/java/report.jsonl"
+java -cp "$path" Verify.java "$work/tree" "$work/java" check
+```
+
+Expect 2 from each of the first two commands, then OUTPUT_IO on stderr
+and status 1 from the last.

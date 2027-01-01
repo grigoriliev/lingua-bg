@@ -11,6 +11,10 @@ import eu.ideya.lingua.bg.audit.AuditId;
 import eu.ideya.lingua.bg.audit.AuditRegistry;
 import eu.ideya.lingua.bg.audit.AuditResult;
 import eu.ideya.lingua.bg.audit.LinguaBGAudit;
+import eu.ideya.lingua.bg.audit.SourceCollection;
+import eu.ideya.lingua.bg.audit.SourceVerification;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +30,14 @@ public class Caller {
 		}
 	}
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws Exception {
+		try (var input = Files.newInputStream(Path.of("side.json"))) {
+			var collection = SourceCollection.load(input);
+			var run = Path.of("caller-run");
+			var receipt = SourceVerification.verify(collection, Path.of("tree"), run);
+			assert receipt.payloads() == 1;
+			assert receipt.equals(SourceVerification.check(run));
+		}
 		assert LinguaBGAudit.APP_NAME.equals("lingua-bg-audit");
 		assert LinguaBGAudit.APP_VERSION.equals("0.1.0-SNAPSHOT");
 		var module = Audit.class.getModule();

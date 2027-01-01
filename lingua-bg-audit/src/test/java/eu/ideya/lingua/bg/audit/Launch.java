@@ -45,6 +45,9 @@ enum Launch {
 		compile.add(source.resolve("Caller.java").toString());
 		run(work, compile).expectStatus(0);
 
+		var fixture = new CollectionFixture(work.resolve("tree"));
+		fixture.add("caller", new byte[0]);
+		Files.writeString(work.resolve("side.json"), fixture.collection.toString());
 		var java = command("java", output);
 		java.add("-ea");
 		if (this == MODULE_PATH) {

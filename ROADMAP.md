@@ -29,7 +29,7 @@ for live status.
 | [Read linked data](#r-bring-linked-data-into-the-same-audits) | R1 and R2 together. R2 and A3 → R3. | Can we bring an RDF dump into the same comparisons? |
 | [Scale and migrate](#s-scale-comparisons-and-retire-the-old-loader) | S1 after A4, then S2 with R2 | Can larger inputs give identical answers? Can we retire the old loader? |
 
-Start the audit work with **A1** on the Java 25 build. A1, A3 and R1 all touch the build contract.
+Start the audit work with **A1** on the Java 25 build. A1, M1, A3 and R1 all touch the build contract.
 Sync each before finalizing the next change to that spec. Bring R3 or S1
 forward when selected inputs require RDF or exceed memory. A local RDF
 writer in the study can exercise L1 without waiting for a parser migration.
@@ -185,10 +185,9 @@ existing dictionary suites without changing lookup or serialization.
 
 **Audit · new `word-observations` and `stress-coverage`, update `maven-reactor-build` · needs A1 and A2**
 
-Add Interchange to [Audit's POM](lingua-bg-audit/pom.xml) and require both
-Interchange and Core in [its module descriptor](lingua-bg-audit/src/main/java/module-info.java).
-The POM already includes Core. Check that the reactor uses both local projects
-and install both before verifying Audit standalone.
+M1 brings Interchange into Audit for bounded traversal. Install Core and
+Interchange before verifying Audit standalone. Add a Core requirement to the
+Audit module descriptor when A3 calls Core directly.
 Use [`ResourceSource.visit`](lingua-bg-interchange/src/main/java/eu/ideya/lingua/bg/interchange/ResourceSource.java)
 and typed readers directly. Start with one form per text line and
 `HunspellDicRecord.Entry.word()`. Select the format and any nested members
@@ -314,7 +313,7 @@ the reason. Keep synthetic development fixtures independent of acquisition.
 
 ### M1 · `add-audit-source-manifests`
 
-**Audit · new `audit-sources` · needs M0 · use A3 for the stress check**
+**Audit · new `audit-sources`, update `maven-reactor-build` · needs M0 · use A3 for the stress check**
 
 Let either side of an audit name a collection of local files from a pinned
 checkout or release. Record a stable order, source IDs, revision or release,

@@ -4,7 +4,7 @@ Baseline [c3c7330](https://github.com/grigoriliev/lingua-bg/commit/c3c7330). VER
 
 ## Maven reactor
 
-The [root POM](pom.xml) aggregates Core, Audit and Interchange. No module inherits from it. Audit’s Maven dependency on Core determines build order when the coordinates match. Keep that version aligned when updating Core to avoid resolving a different snapshot. Simplicity stays outside the reactor. The root sets `maven.deploy.skip=true` locally, so the three JAR projects retain their own deployment settings.
+The [root POM](pom.xml) aggregates Core, Audit and Interchange. No module inherits from it. Audit’s Maven dependencies on Core and Interchange determine build order when the coordinates match. Keep both versions aligned to avoid resolving a different snapshot. Simplicity stays outside the reactor. The root sets `maven.deploy.skip=true` locally, so the three JAR projects retain their own deployment settings.
 
 ## Boundaries
 
@@ -15,7 +15,7 @@ VERIFIED — Read the [Core descriptor](lingua-bg-core/src/main/java/module-info
 | Component | Maven compile dependencies | Java module boundary |
 | --- | --- | --- |
 | eu.ideya.lingua.bg.core | eu.ideya:simplicity:0.1.0-SNAPSHOT | Requires Simplicity. Exports dictionary, grammar, tag and I18n APIs. Does not export core.util. |
-| eu.ideya.lingua.bg.audit | Core 0.1.0-SNAPSHOT, Commons CLI 1.11.0, Gson 2.15.0, apache-jena 6.4.0 (POM) | Requires CLI, Gson, Jena ARQ/Core, Commons Compress/Lang3 and Simplicity. No requires on Core. Neither audit.rdf nor audit.internal is exported. |
+| eu.ideya.lingua.bg.audit | Core and Interchange 0.1.0-SNAPSHOT, Commons CLI 1.11.0, Gson 2.15.0, apache-jena 6.4.0 (POM) | Requires Interchange privately, CLI, Gson, Jena ARQ/Core, Commons Compress/Lang3 and Simplicity. No requires on Core. Neither audit.rdf nor audit.internal is exported. |
 | eu.ideya.lingua.bg.interchange | Commons CLI 1.11.0, Commons Compress 1.28.0, XZ 1.12, Gson 2.15.0, Woodstox 7.1.1, RDF4J model and Rio 6.1.0, SLF4J 2.0.20 | Uses private requirements including java.xml and filename-derived RDF4J modules. Exports record contracts, local resource access, the registry and the CLI entry point. |
 
 VERIFIED — Audit uses Simplicity's StreamUtils through the Maven dependency graph. Core supplies a transitive Maven dependency even though Audit imports no Core classes. Changing either POM can therefore break the other build. No DI container, reflective registration, service-provider declarations, explicit annotation processors, native bindings, database or server in project sources. Application diagnostics use console streams and stack traces. Third-party libraries can log separately.
@@ -72,7 +72,7 @@ before Commons CLI dispatch. Audit closes the local manifest file. SourceManifes
 borrows streams and uses private Gson tokens. ScopeValidator binds grants to
 one request, layer and review. LemmaInventory preflights before iteration,
 collects only matching lemmas in a bounded set and releases results only after
-success. No Interchange dependency or record reports are involved. The legacy
+success. The separate source verify command uses Interchange for bounded traversal without record reports. The legacy
 Turtle path below runs outside this policy.
 
 VERIFIED — [LinguaBGAudit](lingua-bg-audit/src/main/java/eu/ideya/lingua/bg/audit/LinguaBGAudit.java) parses options with Commons CLI. Help advertises directories, URLs and freedict. The loader actually opens a local FileInputStream for ttl or ttl/ prefixes. It lazily creates one in-memory Jena model shared across selected RDF runs. The CLI has no explicit model or input stream close in this path. Parse and missing-file exceptions are wrapped in RuntimeException. Missing input prints a diagnostic and help and exits 0.

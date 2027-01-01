@@ -26,7 +26,7 @@ import java.util.Optional;
 import java.util.Set;
 
 final class ManifestLoader {
-	private static final int MAX_BYTES = 1 << 20;
+	static final int MAX_BYTES = 1 << 20;
 
 	private ManifestLoader() {}
 
@@ -57,7 +57,7 @@ final class ManifestLoader {
 		}
 	}
 
-	private record NumberToken(String spelling) {}
+	record NumberToken(String spelling) {}
 
 	private static Object read(JsonReader reader) throws IOException {
 		return switch (reader.peek()) {
@@ -89,7 +89,7 @@ final class ManifestLoader {
 	}
 
 	// Consume every member exactly once. Casts enforce token types without coercion.
-	private static final class Members {
+	static final class Members {
 		final Map<String, Object> values = new HashMap<>();
 
 		Object take(String key) {

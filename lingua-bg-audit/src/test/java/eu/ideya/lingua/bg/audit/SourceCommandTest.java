@@ -2,6 +2,7 @@ package eu.ideya.lingua.bg.audit;
 
 import static eu.ideya.lingua.bg.audit.SourceManifestTest.example;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -91,6 +92,43 @@ class SourceCommandTest {
 			"source validate --input private"
 		)) {
 			assertEquals(new Launch.Result(2, "", usage), launch.cli(work, args.split(" ")));
+		}
+	}
+
+	@ParameterizedTest
+	@EnumSource
+	void verify(Launch launch) throws Exception {
+		var fixture = new CollectionFixture(work.resolve("tree"));
+		fixture.add("test", new byte[0]);
+		var file = work.resolve(FILE);
+		Files.writeString(file, fixture.collection.toString());
+		var args = "source verify --collection private.json --root tree --run run".split(" ");
+		assertEquals(new Launch.Result(0, "VERIFIED\n", ""), launch.cli(work, args));
+		var log = Files.readString(work.resolve("run/report.jsonl"));
+		assertTrue(log.contains("\"kind\":\"UNPACKAGED\""));
+		assertEquals(new Launch.Result(1, "", "OUTPUT_IO\n"), launch.cli(work, args));
+		Files.writeString(fixture.root.resolve("test.private"), "private");
+		args[7] = "changed";
+		assertEquals(new Launch.Result(1, "", "DIGEST_MISMATCH\n"), launch.cli(work, args));
+		Files.writeString(file, "{}");
+		assertEquals(new Launch.Result(1, "", "INVALID_COLLECTION\n"), launch.cli(work, args));
+		Files.delete(file);
+		assertEquals(new Launch.Result(1, "", "INPUT_IO\n"), launch.cli(work, args));
+	}
+
+	@ParameterizedTest
+	@EnumSource
+	void verifyUsage(Launch launch) throws Exception {
+		String usage =
+			"Usage: lingua-bg-audit source verify --collection FILE --root DIR --run DIR\n";
+		for (String options : List.of(
+			"", "--collection file --root tree", "--collection x --root y --root z",
+			"--root x --collection y --run z", "--collection x --root y --run z extra",
+			"--collection - --root y --run z", "--collection x --root https://x --run z",
+			"--collection x --root y --run file:x"
+		)) {
+			var args = ("source verify " + options).split(" ");
+			assertEquals(new Launch.Result(2, "", usage), launch.cli(work, args));
 		}
 	}
 }
