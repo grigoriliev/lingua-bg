@@ -19,10 +19,16 @@ record StressInput(Format format, ContainerOptions container, TextFormatOptions 
 			new ResourceSource(path).visit(container, (location, payload) -> {
 				var depth = location.steps().stream().filter(step -> step.name() != null).count();
 				if (depth != container.members().size()) throw new IOException();
-				counts.payload();
-				read(payload, counts);
+				counts.begin(location);
+				try {
+					read(payload, counts);
+				} finally {
+					counts.end();
+				}
 			});
 			if (counts.payloads() == before) throw new IOException();
+		} catch (ArithmeticException e) {
+			throw new StressException("LIMIT");
 		} catch (RecordFormatException e) {
 			throw new StressException("RECORD_FAILED");
 		} catch (IOException | RuntimeException e) {

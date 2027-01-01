@@ -346,3 +346,13 @@ Use the separate `--forms` fixture. Review layout and phrase counts before
 stress exclusions, then shape. Repeat the offline and Turtle checks above.
 The default Turtle run on `lingua-bg-audit/src/test/resources/words.ttl`
 must still show only rdf.labels and `bg: 5`.
+
+### Audit comparison checks
+
+Run the [A4 examples](lingua-bg-audit/README.md#run-a-comparison) with JDK 25
+on the classpath and module path. Generate a fresh pair with `--compare`.
+Compare the direct and reviewed summaries and repeat with `--from B`.
+Check four JSON Lines decisions from A and three from B, both планина́ links,
+the two missing-only files and the completion receipts. Confirm A3-only
+permissions fail with PERMISSION_DENIED. Repeat the stress heap, offline
+verification and Turtle checks with the regenerated runtime path.

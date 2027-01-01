@@ -1,13 +1,44 @@
 package eu.ideya.lingua.bg.audit;
 
 import eu.ideya.lingua.bg.core.BulgarianStress;
+import eu.ideya.lingua.bg.interchange.ResourceLocation;
 import java.util.regex.Pattern;
 
-/** One synchronous accumulator per request. No spellings survive delivery. */
+/** Counts retain no spellings. Only an optional comparison observer collects evidence. */
 final class StressCounts {
 	private static final Pattern SPACE = Pattern.compile("\\p{IsWhite_Space}++");
 	private static final String LETTERS =
 		"абвгдежзийклмнопрстуфхцчшщъьюяАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯ";
+
+	interface Observer {
+		void accept(BulgarianStress analysis, ResourceLocation location, long record);
+	}
+
+	private final Observer observer;
+	private final boolean trace;
+	private ResourceLocation location;
+	private long startRecord;
+
+	StressCounts() {
+		this(null, false);
+	}
+
+	StressCounts(Observer observer, boolean trace) {
+		this.observer = observer;
+		this.trace = trace;
+	}
+
+	void begin(ResourceLocation payload) {
+		payload();
+		if (trace) {
+			location = payload;
+			startRecord = records;
+		}
+	}
+
+	void end() {
+		location = null;
+	}
 
 	private long payloads;
 	private long records;
@@ -55,15 +86,20 @@ final class StressCounts {
 	private void observe(BulgarianStress analysis) {
 		if (analysis.isStandaloneGraveI()) {
 			standaloneGraveI++;
+			return;
 		} else if (!analysis.malformedMarks().isEmpty()) {
 			malformed++;
 		} else if (!valid(analysis.comparisonSpelling())) {
 			other++;
+			return;
 		} else if (analysis.positions().isEmpty()) {
 			unmarked++;
 		} else {
 			marked++;
 			if (analysis.positions().size() > 1) multiple++;
+		}
+		if (observer != null) {
+			observer.accept(analysis, location, trace ? records - startRecord : 0);
 		}
 	}
 

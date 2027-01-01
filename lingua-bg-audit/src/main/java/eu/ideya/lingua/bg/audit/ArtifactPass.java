@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
+import java.util.List;
 import java.util.UUID;
 
 /** Keep only fixed-size observations between complete passes. */
@@ -18,15 +19,23 @@ record ArtifactPass(Path path, Stamp stamp, Fingerprint fingerprint) {
 	static ArtifactPass measure(
 		UUID attempt, ReviewBindings reviews, Input entry
 	) throws VerificationException {
+		var path = reviews.root().resolve(entry.artifact());
+		return measure(attempt, path, entry.source().artifactSha256(), List.of(reviews));
+	}
+
+	static ArtifactPass measure(
+		UUID attempt, Path file, String expected, List<ReviewBindings> controls
+	) throws VerificationException {
 		try {
-			var file = reviews.root().resolve(entry.artifact());
 			var stamp = new Stamp(LocalFiles.regular(file));
-			if (reviews.isControl(stamp.key())) throw new IOException();
+			for (var review : controls) {
+				if (review.isControl(stamp.key())) throw new IOException();
+			}
 			var result = new ArtifactPass(file, stamp, Fingerprint.read(file));
 			result.stable(attempt);
 			if (
 				result.fingerprint.bytes() != stamp.size() ||
-				!entry.source().artifactSha256().equals(result.fingerprint.sha256())
+				expected != null && !expected.equals(result.fingerprint.sha256())
 			) {
 				throw new VerificationException(attempt, "DIGEST_MISMATCH");
 			}

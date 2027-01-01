@@ -76,7 +76,7 @@ final class StressCommand {
 		return 1;
 	}
 
-	private static JsonObject json(Summary s) {
+	static JsonObject json(Summary s) {
 		var row = new JsonObject();
 		row.addProperty("schemaVersion", 1);
 		row.addProperty("payloads", s.payloads());

@@ -53,6 +53,14 @@ java -cp "$path" "$main" stress --collection "$work/forms/collection.json" --roo
 Expect coverage `"3/5"` and `"8/11"`. See [Audit](lingua-bg-audit/README.md#stress-coverage)
 for permissions, exclusions, exact output and the Java API.
 
+## Compare stressed forms
+
+Use [Audit comparison](lingua-bg-audit/README.md#run-a-comparison) to check
+marked spellings against a second local file or reviewed collection. The
+`compare` command and `StressComparison` Java API return directional counts.
+Request JSON Lines for traceable decisions or TSV for missing spellings.
+Generate the separately authorized synthetic inputs with `example.py DIR --compare`.
+
 ## Commit messages
 
 Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)

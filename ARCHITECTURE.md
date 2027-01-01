@@ -74,6 +74,14 @@ and whole-file checks with source verification and request form processing and
 transformation in memory. Direct and reviewed runs feed typed Interchange
 records to one accumulator using Core analysis. Only totals survive a run.
 
+The [compare command](lingua-bg-audit/README.md#compare-stressed-forms)
+uses the same synchronous classifier. Counting retains only counters.
+Comparison keeps bounded sorted groups and complete position vectors for both
+sides in memory. Only JSON Lines retains occurrence links and malformed reviews.
+TSV retains distinct marked origin candidates. Both reviews and all file
+measurements precede decoding. A separate Audit receipt binds closed findings
+and report bytes. No dictionary entries or IDs are created.
+
 VERIFIED — The leading `source` branch [inspects declarations](lingua-bg-audit/README.md#local-inspection)
 before Commons CLI dispatch. Audit closes the local manifest file. SourceManifest
 borrows streams and uses private Gson tokens. ScopeValidator binds grants to

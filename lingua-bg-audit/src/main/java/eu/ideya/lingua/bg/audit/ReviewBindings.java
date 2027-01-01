@@ -1,6 +1,7 @@
 package eu.ideya.lingua.bg.audit;
 
 import static eu.ideya.lingua.bg.audit.ManifestChecks.require;
+import static eu.ideya.lingua.bg.audit.UsagePolicy.Operation.COMPARE;
 import static eu.ideya.lingua.bg.audit.UsagePolicy.Operation.PROCESS;
 import static eu.ideya.lingua.bg.audit.UsagePolicy.Operation.TRACE;
 import static eu.ideya.lingua.bg.audit.UsagePolicy.Operation.TRANSFORM;
@@ -73,16 +74,17 @@ final class ReviewBindings {
 	}
 
 	void preflight(SourceCollection collection) throws VerificationException {
-		preflight(collection, false);
+		preflight(collection, Use.VERIFY);
 	}
 
 	void preflightForms(SourceCollection collection) throws VerificationException {
-		preflight(collection, true);
+		preflight(collection, Use.COUNT);
 	}
 
-	private void preflight(
-		SourceCollection collection, boolean forms
-	) throws VerificationException {
+	enum Use { VERIFY, COUNT, AGGREGATE, TSV, JSONL }
+
+	String preflight(SourceCollection collection, Use use) throws VerificationException {
+		String role = null;
 		for (var entry : collection.inputs()) {
 			try {
 				var bytes = read(entry.manifest());
@@ -104,17 +106,31 @@ final class ReviewBindings {
 					targets.add(field.getAsJsonObject().get("target").getAsString());
 				}
 				require(targets.equals(entry.fields()));
-				if (forms) {
-					require(entry.language().equals("bg") && targets.equals(List.of("form")));
+				if (use != Use.VERIFY) {
+					require(entry.language().equals("bg") && targets.size() == 1);
+					if (role == null) role = targets.getFirst();
+					StressComparison.checkRole(role);
+					require(role.equals(targets.getFirst()));
+					if (use == Use.COUNT) require(role.equals("form"));
 					formFormat(profile);
 				}
 				var fields = Set.copyOf(targets);
+				// A persistent destination also requires RETAIN under ScopeValidator.
+				var operations = switch (use) {
+					case VERIFY -> Map.of(PROCESS, fields, TRACE, fields);
+					case COUNT -> Map.of(PROCESS, fields, TRANSFORM, fields);
+					case AGGREGATE -> Map.of(PROCESS, fields, TRANSFORM, fields, COMPARE, fields);
+					case TSV, JSONL -> Map.of(
+						PROCESS, fields, TRANSFORM, fields, COMPARE, fields, TRACE, fields
+					);
+				};
 				var request = new ScopeValidator.Request(
 					identity,
 					entry.language(),
-					Map.of(PROCESS, fields, forms ? TRANSFORM : TRACE, fields),
-					UsagePolicy.Evidence.NONE,
-					forms ? ScopeValidator.Destination.MEMORY : LOCAL
+					operations,
+					use == Use.JSONL ? UsagePolicy.Evidence.RECORD_LINKS : UsagePolicy.Evidence.NONE,
+					use == Use.COUNT || use == Use.AGGREGATE
+						? ScopeValidator.Destination.MEMORY : LOCAL
 				);
 				ScopeValidator.check(manifest, request);
 			} catch (ScopeViolation e) {
@@ -123,6 +139,7 @@ final class ReviewBindings {
 				throw new VerificationException(attempt, "BINDING_MISMATCH");
 			}
 		}
+		return role;
 	}
 
 	private JsonObject profile(Input entry) throws VerificationException {

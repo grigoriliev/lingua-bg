@@ -478,3 +478,164 @@ class Count {
 3/5
 8/11
 ```
+
+## Compare stressed forms
+
+Both sides must authorize the requested use independently, even for identical
+bytes. Direct files rely on caller permission. For a study use pinned reviews
+and keep them with their credit and notices. Only Bulgarian text lines or
+Hunspell dictionary words projected to the sole field form or lemma qualify.
+Check grants on the original fields before mapping B to A's role.
+
+| Mode | Operations on each field | Record evidence |
+| --- | --- | --- |
+| Aggregate | PROCESS, TRANSFORM, COMPARE | None |
+| Private TSV | Aggregate plus RETAIN and TRACE | None |
+| Private JSON Lines | Aggregate plus RETAIN and TRACE | RECORD_LINKS including order, identifiers and positions |
+
+The two saved modes include source fingerprints. Neither authorizes sharing
+or export. A refusal stops the run before artifact access without fallback.
+
+### Comparison limits and failures
+
+Java Limits.DEFAULT and the command allow 100,000 side-specific groups
+(including malformed review groups), 200,000 group-pattern pairs, 200,000
+distinct marked TSV candidates, 16 MiB of retained UTF-8 keys and candidates,
+2,000,000 vowel positions, malformed indices and layer steps combined,
+100,000 occurrence links and 8 MiB per encoded finding excluding LF.
+Budgets span both sides and charge each retained copy. These data limits
+do not guarantee a particular heap size. The usual reader and traversal
+limits also apply.
+
+An exceeded comparison limit or arithmetic overflow returns LIMIT. Expect
+INCOMPATIBLE_ROLE for a mismatched or missing mapping, BINDING_MISMATCH
+for unsupported projections, the existing collection and scope codes for
+review failures, INPUT_IO for inaccessible files, DIGEST_MISMATCH for drift,
+SELECTION_FAILED for traversal, RECORD_FAILED for decoding and OUTPUT_IO for
+publication or recheck failures. No partial totals are returned.
+
+### Findings and recheck
+
+Use a fresh directory under an existing private parent outside both reviewed
+roots. Keep files and directories stationary and free of symlinks. Findings
+are UTF-8 with LF. Group keys use the case-sensitive Core spelling. Acute
+and grave at the same vowel agree. Compare complete position lists as sets
+of variants. Each marked origin key contributes one decision.
+
+| Decision | Counterpart |
+| --- | --- |
+| ABSENT | No eligible occurrence |
+| UNMARKED_ONLY | Only the empty pattern |
+| DISJOINT | Marked variants with none in common |
+| PARTIAL | Some but not all marked origin variants covered |
+| COVERED | Every marked origin variant found, allowing extras |
+
+* `findings.jsonl` contains version 1 decisions in Java spelling order,
+  then malformed reviews by side and trimmed candidate. A and B arrays list
+  patterns in integer list order with counts, a multiple-position flag and
+  links in traversal order. Resolve each link through its side and one-based
+  input in `report.json`. Archive positions and payload records start at one
+  including headers and blanks. Compression steps use zero. Subrecord is
+  null. Malformed mark indices count NFD code points from zero.
+* `findings.tsv` has no header. Only ABSENT keys contribute rows, one per
+  distinct trimmed marked candidate in Java string order within the key.
+* Version 1 `report.json` binds the summary and findings count, length and
+  SHA-256 to ordered whole-file identities, roles, mapping, policy versions,
+  review and profile pins or built-in mapping, and effective settings hashes.
+  Use opaque public profile IDs and versions. Paths and member names stay private.
+* Require `StressComparison.recheck(runDirectory)` to return normally before
+  using a saved run. It compares both closed files with `complete.json`.
+  This detects drift under a trusted receipt. It cannot authenticate a rewritten
+  bundle. Inspect and remove any private incomplete directory after failure,
+  then choose a fresh destination.
+
+### Run a comparison
+
+From the repository root after verification on JDK 25, generate two synthetic
+ZIPs and their separate comparison reviews. The A3 `--forms` reviews do not
+grant comparison.
+
+```sh
+work=$(mktemp -d)
+root="$work/pair"
+python3 lingua-bg-audit/example.py "$root" --compare
+dir=lingua-bg-audit/target
+path="$dir/lingua-bg-audit-0.1.0-SNAPSHOT.jar:$(cat "$dir/runtime-path.txt")"
+main=eu.ideya.lingua.bg.audit.LinguaBGAudit
+java -cp "$path" "$main" compare \
+  --a --input "$root/A.zip" --format text --member words.txt --language bg --role form \
+  --b --input "$root/B.zip" --format hunspell-dic --member bg.dic --language bg --role form \
+  --from A --findings tsv --run "$work/missing"
+java --module-path "$path" --add-modules ALL-MODULE-PATH \
+  -m "eu.ideya.lingua.bg.audit/$main" compare \
+  --a --collection "$root/A.json" --root "$root" \
+  --b --collection "$root/B.json" --root "$root" \
+  --from A --findings jsonl --run "$work/trace"
+```
+
+Keep arguments in this order. Mix direct and reviewed sides as needed.
+Repeat `--member NAME` in outermost-first order for nested archives.
+For A forms and B lemmas insert `--map form=lemma` just before `--from`,
+even when using `--from B`. Omit both `--findings` and `--run` for aggregate
+counts. Success prints one compact JSON summary with LF and exits 0.
+Failure leaves stdout empty. Expect one reason code and LF on stderr with
+status 1 or a usage line with status 2 for invalid syntax.
+
+Both commands give A 5/6 marked occurrences and 4/5 marked keys, B 3/5
+and 3/5. In decision order the counts are 1, 1, 1, 0, 1. Only планина́
+appears in the TSV. The trace shows вода COVERED, вълна DISJOINT, книга
+UNMARKED_ONLY and планина ABSENT with A records 5 and 6. Reversing gives
+1, 0, 1, 0, 1 and only река́ missing. These are spelling comparisons.
+They make no inference about senses or generated forms.
+
+Save as `$work/Compare.java`. Run
+`java -cp "$path" "$work/Compare.java" "$root" "$work/java"`.
+A named client needs only `requires eu.ideya.lingua.bg.audit;`.
+
+```java
+import eu.ideya.lingua.bg.audit.SourceCollection;
+import eu.ideya.lingua.bg.audit.StressComparison;
+import eu.ideya.lingua.bg.audit.StressComparison.Direction;
+import eu.ideya.lingua.bg.audit.StressComparison.Direct;
+import eu.ideya.lingua.bg.audit.StressComparison.Findings;
+import eu.ideya.lingua.bg.audit.StressComparison.Limits;
+import eu.ideya.lingua.bg.audit.StressComparison.Request;
+import eu.ideya.lingua.bg.audit.StressComparison.Reviewed;
+import eu.ideya.lingua.bg.audit.StressCoverage.Format;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+class Compare {
+	static Reviewed reviewed(Path root, String file) throws Exception {
+		try (var stream = Files.newInputStream(root.resolve(file))) {
+			return new Reviewed(SourceCollection.load(stream), root);
+		}
+	}
+
+	public static void main(String[] args) throws Exception {
+		var root = Path.of(args[0]);
+		var a = new Direct(root.resolve("words.txt"), Format.TEXT, List.of(), "bg", "form");
+		var b = new Direct(root.resolve("bg.dic"), Format.HUNSPELL_DIC, List.of(), "bg", "form");
+		var request = new Request(a, b, null, Direction.A, Limits.DEFAULT, null);
+		var counts = StressComparison.compare(request);
+		var out = new Findings(StressComparison.Format.JSONL, Path.of(args[1]));
+		var pair = new Request(
+			reviewed(root, "A.json"), reviewed(root, "B.json"), null, Direction.A, Limits.DEFAULT, out
+		);
+		if (!counts.equals(StressComparison.compare(pair))) throw new AssertionError();
+		StressComparison.recheck(out.runDirectory());
+		for (var decision : StressComparison.Decision.values()) {
+			System.out.println(decision + " " + counts.decisions().get(decision));
+		}
+	}
+}
+```
+
+```text
+ABSENT 1
+UNMARKED_ONLY 1
+DISJOINT 1
+PARTIAL 0
+COVERED 1
+```

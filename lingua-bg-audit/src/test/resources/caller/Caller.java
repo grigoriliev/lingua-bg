@@ -13,6 +13,8 @@ import eu.ideya.lingua.bg.audit.AuditResult;
 import eu.ideya.lingua.bg.audit.LinguaBGAudit;
 import eu.ideya.lingua.bg.audit.SourceCollection;
 import eu.ideya.lingua.bg.audit.SourceVerification;
+import eu.ideya.lingua.bg.audit.StressComparison;
+import eu.ideya.lingua.bg.audit.StressComparison.Direct;
 import eu.ideya.lingua.bg.audit.StressCoverage;
 import eu.ideya.lingua.bg.audit.StressCoverage.Format;
 import eu.ideya.lingua.bg.audit.StressCoverage.Summary;
@@ -39,6 +41,14 @@ public class Caller {
 			assert summary.equals(new Summary(2, 12, 8, 3, 0, 1, 0, 0, 0, 0, 0));
 			assert summary.coverage().orElseThrow().toString().equals("8/11");
 		}
+		var left = new Direct(Path.of("words.txt"), Format.TEXT, List.of(), "bg", "form");
+		var right = new Direct(Path.of("bg.dic"), Format.HUNSPELL_DIC, List.of(), "bg", "form");
+		var output = new StressComparison.Findings(StressComparison.Format.TSV, Path.of("missing"));
+		var comparison = StressComparison.compare(new StressComparison.Request(
+			left, right, null, StressComparison.Direction.A, StressComparison.Limits.DEFAULT, output
+		));
+		assert comparison.decisions().get(StressComparison.Decision.ABSENT) == 1;
+		StressComparison.recheck(output.runDirectory());
 		var a = new Summary(1, 6, 5, 1, 0, 0, 0, 0, 0, 0, 0);
 		var b = new Summary(1, 6, 3, 2, 0, 1, 0, 0, 0, 0, 0);
 		assert StressCoverage.count(Path.of("words.txt"), Format.TEXT, List.of()).equals(a);

@@ -13,7 +13,7 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 
 /** Count and fingerprint the exact framed bytes. Only closed files may be confirmed. */
-final class EvidenceFile implements AutoCloseable {
+final class EvidenceFile extends OutputStream {
 	interface Factory {
 		OutputStream open(Path path) throws IOException;
 	}
@@ -39,15 +39,27 @@ final class EvidenceFile implements AutoCloseable {
 
 	void write(JsonObject row) throws IOException {
 		var bytes = (row.toString() + "\n").getBytes(UTF_8);
+		write(bytes);
+		count = Math.incrementExact(count);
+	}
+
+	@Override
+	public void write(int value) throws IOException {
+		output.write(value);
+		digest.update((byte) value);
+		size = Math.incrementExact(size);
+	}
+
+	@Override
+	public void write(byte[] bytes, int offset, int length) throws IOException {
 		try {
-			output.write(bytes);
+			output.write(bytes, offset, length);
 		} catch (IOException | RuntimeException e) {
 			failed = true;
 			throw e;
 		}
-		digest.update(bytes);
-		size += bytes.length;
-		count++;
+		digest.update(bytes, offset, length);
+		size = Math.addExact(size, length);
 	}
 
 	@Override

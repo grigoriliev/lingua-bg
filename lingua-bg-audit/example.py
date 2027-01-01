@@ -21,8 +21,13 @@ def entry(name, artifact, container, dictionary=False):
     if forms:
         review["scope"]["allowedFields"] = ["form"]
         review["scope"]["operationFields"] = {}
+        if compare:
+            review["scope"].update(retainRecordOrder=True, retainRecordIdentifiers=True,
+                                   retainSourcePositions=True)
         for op in review["permissions"]:
-            review["permissions"][op] = op in ("process", "transform")
+            review["permissions"][op] = (
+                op in ("process", "transform") or compare and op in ("compare", "retain", "trace")
+            )
     source = review["source"]
     source.update(distribution=name, artifactSha256=digest(root / artifact))
     identity = {k: source[k] for k in ("id", "release", "distribution", "layer", "artifactSha256")}
@@ -41,7 +46,8 @@ def entry(name, artifact, container, dictionary=False):
     }
 
 
-forms = sys.argv[2:] == ["--forms"]
+compare = sys.argv[2:] == ["--compare"]
+forms = compare or sys.argv[2:] == ["--forms"]
 target = "form" if forms else "lemma"
 root = Path(sys.argv[1])
 root.mkdir()
@@ -60,9 +66,17 @@ with zipfile.ZipFile(root / archive_name, "x") as archive:
         item.create_system = 3
         archive.writestr(item, dic.encode() if name == "bg.dic" else "дума\n".encode())
 
-write("collection.json", {
-    "schemaVersion": 1, "id": "forms" if forms else "demo", "revision": "1",
-    "toolRevision": "example-1",
-    "inputs": [entry("plain", "words.txt", {"outer": "PLAIN"}),
-               entry("archive", archive_name, {"outer": "ZIP", "members": ["bg.dic"]}, forms)]
-})
+if compare:
+    for side, member in (("A", "words.txt"), ("B", "bg.dic")):
+        container = {"outer": "ZIP", "members": [member]}
+        write(side + ".json", {
+            "schemaVersion": 1, "id": side, "revision": "1", "toolRevision": "example-1",
+            "inputs": [entry(side, side + ".zip", container, side == "B")]
+        })
+else:
+    write("collection.json", {
+        "schemaVersion": 1, "id": "forms" if forms else "demo", "revision": "1",
+        "toolRevision": "example-1",
+        "inputs": [entry("plain", "words.txt", {"outer": "PLAIN"}),
+                   entry("archive", archive_name, {"outer": "ZIP", "members": ["bg.dic"]}, forms)]
+    })

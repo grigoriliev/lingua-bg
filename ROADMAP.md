@@ -121,7 +121,7 @@ The existing [Interchange CLI](lingua-bg-interchange/README.md#extract-command)
 can already extract A and B using `text` with `line: true` and `hunspell-dic`
 with `path: ["word"]`. On JDK 21 the packaged classpath and module-path runs
 returned six and five forms respectively. The legacy Turtle audit printed
-`bg: 5` on both paths. A3 implements the first row. Comparisons remain planned.
+`bg: 5` on both paths. A3 implements the first row. A4 implements the directional word-list comparisons.
 A3 counts occurrences, A4 adds distinct spellings and comparisons, and R3
 accepts the RDF source.
 
@@ -197,32 +197,20 @@ Turtle selection remains unchanged.
 
 ### A4 · `compare-stressed-forms`
 
-**Audit · new `word-comparison` and `audit-findings` · needs A3**
+**Implemented in Audit** · `word-comparison` and `audit-findings`
 
-Accept independently configured A and B. Group by language, role and comparison
-spelling, using an explicit language for untagged sources. Preserve all observed
-stress patterns and multiplicities. For each marked key in A, distinguish
-absence in B, only unmarked evidence in B, disjoint marked variants, partial
-overlap and full coverage. Reverse the direction to inspect B-only evidence.
-Keep malformed or ambiguous evidence available for review.
+[StressComparison and the compare command](lingua-bg-audit/README.md#run-a-comparison)
+group eligible Bulgarian forms or lemmas and compare complete stress patterns.
+The example yields 4/5 marked keys in A and 3/5 in B. Two occurrences support
+one absent key, планина. Adding въ́лна beside вълна́ in B gives full coverage
+from A and partial coverage from B for that spelling.
 
-Keep the public `Audit<T>` and numeric `AuditResult` contracts usable. Stream
-findings separately through Interchange, one JSON Lines object per selected
-key in deterministic order. Offer a TSV word list for the missing-only case.
-For full-trace inputs link evidence to the byte fingerprint, mapping and
-policy versions, member positions, logical record and optional subrecord.
-Apply M0 to study inputs before collecting positions or writing values.
-Use aggregate comparisons only where permitted and sufficient. Write
-lexical data only in the requested findings file. Omit raw values and private paths
-from the separate run summary.
-Use a new Audit report for two-source decisions. Preserve the existing
-[single-source extraction report](openspec/specs/extraction-provenance/spec.md).
-
-**Done when** all word-list results above reconcile, including two supporting
-positions for one missing word. Adding `въ́лна` beside `вълна́` in B covers
-the variant observed in A. Reject incompatible roles unless explicitly mapped.
-Set memory and evidence limits. On a limit, malformed tail or failed
-write, leave existing destinations intact and publish no successful result.
+Both sides require permission to compare their original fields. Cross-role
+comparison requires explicit mapping. Bounded in-memory groups support
+aggregates, traced JSON Lines or missing-only TSV. A separate Audit receipt
+binds findings and report bytes. The RDF registry and
+[single-source extraction report](openspec/specs/extraction-provenance/spec.md)
+retain their contracts. Disk-backed grouping remains in S1.
 
 ## R. Bring linked data into the same audits
 
