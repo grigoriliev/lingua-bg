@@ -377,7 +377,7 @@ unmeasured. Review comparability of stress evidence before retrieval studies.
 
 ### P2 · `compare-lexical-inventories`
 
-**Audit · needs P1 and A4**
+**Audit · implemented** · [Run the ZIP example](lingua-bg-audit/README.md#run-an-inventory-comparison)
 
 Reuse A4 grouping for all eligible keys, including unmarked ones. For each
 comparable unit, emit sizes, intersection, union, unique contributions and

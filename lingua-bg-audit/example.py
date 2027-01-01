@@ -21,7 +21,7 @@ def entry(name, artifact, container, dictionary=False):
     if forms:
         review["scope"]["allowedFields"] = ["form"]
         review["scope"]["operationFields"] = {}
-        if compare:
+        if compare and not inventory:
             review["scope"].update(retainRecordOrder=True, retainRecordIdentifiers=True,
                                    retainSourcePositions=True)
         for op in review["permissions"]:
@@ -29,6 +29,9 @@ def entry(name, artifact, container, dictionary=False):
                 op in ("process", "transform") or compare and op in ("compare", "retain", "trace")
             )
     source = review["source"]
+    if inventory:
+        source["family"] = "family-" + name
+        review["rights"]["credit"] = "Credit " + name
     source.update(distribution=name, artifactSha256=digest(root / artifact))
     identity = {k: source[k] for k in ("id", "release", "distribution", "layer", "artifactSha256")}
     profile = {
@@ -63,7 +66,8 @@ def entry(name, artifact, container, dictionary=False):
 
 
 projected = sys.argv[2:] in (["--projected"], ["--projected", "--compare"])
-compare = sys.argv[2:] in (["--compare"], ["--projected", "--compare"])
+inventory = sys.argv[2:] == ["--inventory"]
+compare = inventory or sys.argv[2:] in (["--compare"], ["--projected", "--compare"])
 features = sys.argv[2:] == ["--features"]
 forms = features or projected or compare or sys.argv[2:] == ["--forms"]
 target = "form" if forms else "lemma"
@@ -101,7 +105,12 @@ with zipfile.ZipFile(root / archive_name, "x") as archive:
         item.create_system = 3
         archive.writestr(item, dic.encode() if name == "bg.dic" else "дума\n".encode())
 
-if compare:
+if inventory:
+    inputs = [entry("A", "A.zip", {"members": ["words.txt"]}),
+              entry("B", "B.zip", {"members": ["bg.dic"]}, True)]
+    write("collection.json", {"schemaVersion": 1, "id": "inventory", "revision": "1",
+                              "toolRevision": "example-1", "inputs": inputs})
+elif compare:
     for side, member in (("A", "words.txt"), ("B", "bg.dic")):
         container = {"outer": "ZIP", "members": [member]}
         write(side + ".json", {

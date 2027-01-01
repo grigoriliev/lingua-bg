@@ -3,6 +3,7 @@ package eu.ideya.lingua.bg.audit;
 import static eu.ideya.lingua.bg.audit.ManifestChecks.require;
 import static eu.ideya.lingua.bg.audit.UsagePolicy.Operation.COMPARE;
 import static eu.ideya.lingua.bg.audit.UsagePolicy.Operation.PROCESS;
+import static eu.ideya.lingua.bg.audit.UsagePolicy.Operation.RETAIN;
 import static eu.ideya.lingua.bg.audit.UsagePolicy.Operation.TRACE;
 import static eu.ideya.lingua.bg.audit.UsagePolicy.Operation.TRANSFORM;
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -20,6 +21,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -81,32 +83,89 @@ final class ReviewBindings {
 		preflight(collection, Use.COUNT);
 	}
 
+	private record Binding(SourceManifest manifest, Profile profile) {}
+
+	private Binding bind(Input entry) throws VerificationException, SourceManifest.LoadException {
+		var bytes = read(entry.manifest());
+		var manifest = SourceManifest.load(new ByteArrayInputStream(bytes));
+		var identity = entry.source().identity(manifest.identity().layer().status());
+		if (!identity.equals(manifest.identity())) {
+			throw new VerificationException(attempt, "SOURCE_MISMATCH");
+		}
+		var loaded = profile(entry);
+		var profile = loaded.json();
+		var resource = profile.getAsJsonObject("resource");
+		require(resource.get("id").getAsString().equals(identity.id()));
+		require(resource.get("release").getAsString().equals(identity.release()));
+		if (resource.has("rightsRef")) {
+			var reference = manifest.rights().reviewReference().orElse("");
+			require(resource.get("rightsRef").getAsString().equals(reference));
+		}
+		var targets = new ArrayList<String>();
+		for (var field : profile.getAsJsonArray("fields")) {
+			targets.add(field.getAsJsonObject().get("target").getAsString());
+		}
+		require(targets.equals(entry.fields()));
+		return new Binding(manifest, loaded);
+	}
+
+	record Credit(SourceIdentity source, String familyId, String credit, List<String> notices) {}
+
+	List<Credit> inventory(
+		SourceCollection collection, boolean examples
+	) throws VerificationException {
+		var credits = new ArrayList<Credit>();
+		for (var entry : collection.inputs()) {
+			try {
+				var binding = bind(entry);
+				var manifest = binding.manifest();
+				require(entry.language().equals("bg"));
+				var fields = Set.copyOf(entry.fields());
+				var roles = new HashSet<>(fields);
+				roles.retainAll(Set.of("form", "lemma"));
+				require(!roles.isEmpty());
+				if (fields.size() == 1) words(binding.profile(), entry.fields().getFirst());
+				else features(binding.profile(), entry.fields());
+
+				// Explicit RETAIN keeps annotations transient even when returning examples.
+				var uses = new EnumMap<UsagePolicy.Operation, Set<String>>(
+					UsagePolicy.Operation.class
+				);
+				uses.put(PROCESS, fields);
+				uses.put(TRANSFORM, fields);
+				uses.put(COMPARE, roles);
+				if (examples) {
+					uses.put(RETAIN, roles);
+					uses.put(TRACE, roles);
+				}
+				ScopeValidator.check(manifest, new ScopeValidator.Request(
+					manifest.identity(), "bg", uses, UsagePolicy.Evidence.NONE,
+					ScopeValidator.Destination.MEMORY
+				));
+				var rights = manifest.rights();
+				credits.add(new Credit(
+					manifest.identity(), manifest.family().id(), rights.credit(), rights.notices()
+				));
+			} catch (ScopeViolation e) {
+				throw new VerificationException(attempt, e.reason().name());
+			} catch (SourceManifest.LoadException | RuntimeException e) {
+				throw new VerificationException(attempt, "BINDING_MISMATCH");
+			}
+		}
+		return credits;
+	}
+
 	enum Use { VERIFY, PROFILE, COUNT, AGGREGATE, TSV, JSONL }
 
 	String preflight(SourceCollection collection, Use use) throws VerificationException {
 		String role = null;
 		for (var entry : collection.inputs()) {
 			try {
-				var bytes = read(entry.manifest());
-				var manifest = SourceManifest.load(new ByteArrayInputStream(bytes));
-				var identity = entry.source().identity(manifest.identity().layer().status());
-				if (!identity.equals(manifest.identity())) {
-					throw new VerificationException(attempt, "SOURCE_MISMATCH");
-				}
-				var loaded = profile(entry);
-				var profile = loaded.json();
-				var resource = profile.getAsJsonObject("resource");
-				require(resource.get("id").getAsString().equals(identity.id()));
-				require(resource.get("release").getAsString().equals(identity.release()));
-				if (resource.has("rightsRef")) {
-					var reference = manifest.rights().reviewReference().orElse("");
-					require(resource.get("rightsRef").getAsString().equals(reference));
-				}
-				var targets = new ArrayList<String>();
-				for (var field : profile.getAsJsonArray("fields")) {
-					targets.add(field.getAsJsonObject().get("target").getAsString());
-				}
-				require(targets.equals(entry.fields()));
+				var binding = bind(entry);
+				var manifest = binding.manifest();
+				var identity = manifest.identity();
+				var loaded = binding.profile();
+				var targets = entry.fields();
 				if (use == Use.PROFILE) {
 					require(entry.language().equals("bg"));
 					features(loaded, targets);

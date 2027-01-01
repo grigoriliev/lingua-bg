@@ -11,6 +11,7 @@ import eu.ideya.lingua.bg.audit.AuditId;
 import eu.ideya.lingua.bg.audit.AuditRegistry;
 import eu.ideya.lingua.bg.audit.AuditResult;
 import eu.ideya.lingua.bg.audit.LexicalFeatureCoverage;
+import eu.ideya.lingua.bg.audit.LexicalInventoryComparison;
 import eu.ideya.lingua.bg.audit.LinguaBGAudit;
 import eu.ideya.lingua.bg.audit.SourceCollection;
 import eu.ideya.lingua.bg.audit.SourceVerification;
@@ -37,6 +38,14 @@ public class Caller {
 	}
 
 	public static void main(String[] args) throws Exception {
+		try (var stream = Files.newInputStream(Path.of("inventory.json"))) {
+			var collection = SourceCollection.load(stream);
+			var result = LexicalInventoryComparison.compare(collection, Path.of("inventory"));
+			var pairs = result.sourcePairs();
+			assert pairs.getFirst().metrics().jaccard().toString().equals("2/8");
+			assert pairs.getLast().metrics().jaccard().toString().equals("4/6");
+			assert result.knownFamilies() == 2;
+		}
 		var root = Path.of("features");
 		try (var stream = Files.newInputStream(root.resolve("collection.json"))) {
 			var result = LexicalFeatureCoverage.profile(SourceCollection.load(stream), root);

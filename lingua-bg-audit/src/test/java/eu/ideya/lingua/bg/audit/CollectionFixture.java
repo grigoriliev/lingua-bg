@@ -11,8 +11,55 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.List;
 
 final class CollectionFixture {
+	void authorize(JsonObject entry, String family) throws Exception {
+		var m = metadata(entry, "manifest");
+		m.getAsJsonObject("source").addProperty("family", family);
+		var rights = m.getAsJsonObject("rights");
+		rights.addProperty("credit", "Credit " + entry.get("id").getAsString());
+		rights.getAsJsonArray("notices").add("Local use");
+		var fields = m.getAsJsonObject("scope").getAsJsonObject("operationFields");
+		for (var op : List.of("retain", "compare", "trace")) {
+			m.getAsJsonObject("permissions").addProperty(op, true);
+			fields.getAsJsonArray(op).add("form");
+		}
+		pin(entry, "manifest", m);
+	}
+
+	JsonObject words(String id, String text, String family) throws Exception {
+		var entry = form(id, text.getBytes(UTF_8), false);
+		authorize(entry, family);
+		return entry;
+	}
+
+	void roadmap() throws Exception {
+		var a = form("A", StressFixture.zip("words.txt", StressFixture.A), false);
+		var profile = metadata(a, "profile");
+		profile.add("container", json("{\"members\":[\"words.txt\"]}"));
+		pin(a, "profile", profile);
+		authorize(a, "first");
+		authorize(form("B", StressFixture.zip("bg.dic", StressFixture.B), true), "second");
+	}
+
+	void editions() throws Exception {
+		words("original", "град", "first");
+		words("mirror", "град", "first");
+		words("later", "град\nсело", "first");
+		words("other", "село", "second");
+	}
+
+	void roles() throws Exception {
+		var rows = "form\tpos\nград\tN\nград\tV";
+		authorize(projection("rows", rows.getBytes(UTF_8), TSV, COLUMN), "first");
+		var xml = "<words><entry><form>град</form><form>град</form>"
+			+ "<lemma>село</lemma></entry></words>";
+		var entry = features("xml", xml.getBytes(UTF_8), true, "lemma", "form", "tag");
+		authorize(entry, "second");
+		add("lemmas", "село".getBytes(UTF_8));
+	}
+
 	JsonObject features(String id, byte[] bytes, boolean xml, String... names) throws Exception {
 		var entry = form(id, bytes, false);
 		var profile = metadata(entry, "profile");

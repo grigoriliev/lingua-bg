@@ -46,6 +46,9 @@ enum Launch {
 		run(work, compile).expectStatus(0);
 
 		StressFixture.write(work);
+		var inventory = new CollectionFixture(work.resolve("inventory"));
+		inventory.roadmap();
+		Files.writeString(work.resolve("inventory.json"), inventory.collection.toString());
 		var forms = new CollectionFixture(work.resolve("forms"));
 		forms.forms();
 		Files.writeString(work.resolve("forms.json"), forms.collection.toString());

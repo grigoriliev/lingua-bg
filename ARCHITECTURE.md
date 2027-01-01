@@ -83,6 +83,15 @@ payload-local input and, for XML, the original one-based array index.
 Comparison reports bind the effective extraction configuration digest.
 Source verification continues to inventory payloads without decoding them.
 
+[LexicalInventoryComparison](lingua-bg-audit/README.md#run-an-inventory-comparison)
+preflights all reviewed roles before measuring any artifact. InventoryReader
+uses WordInput for single selections and SUMMARY projection for multiple
+targets. Candidate shares stress classification with counts and directional
+comparison. InventoryRun keeps bounded per-role sets, ordered unions and
+diagnostic groups in memory. Only explicit examples retain original support
+IDs. The Java and CLI paths measure the same versioned UTF-8 encoding.
+No dictionary entries, record links or persistent bundles are created.
+
 [LexicalFeatureCoverage](lingua-bg-audit/README.md#lexical-feature-coverage)
 uses the same pin checks and whole-file passes, with a separate mapping policy
 for reviewed TSV and XML. ProjectionEvidence reconciles SUMMARY events and

@@ -11,7 +11,6 @@ import eu.ideya.lingua.bg.audit.StressComparison.Direction;
 import eu.ideya.lingua.bg.audit.StressComparison.Request;
 import eu.ideya.lingua.bg.audit.StressComparison.Summary;
 import eu.ideya.lingua.bg.audit.StressComparison.Totals;
-import eu.ideya.lingua.bg.core.BulgarianStress;
 import eu.ideya.lingua.bg.core.BulgarianStress.MalformedMark;
 import eu.ideya.lingua.bg.interchange.ResourceLocation;
 import java.util.ArrayList;
@@ -134,9 +133,11 @@ final class Comparison {
 
 		@Override
 		public void accept(
-			BulgarianStress analysis, ResourceLocation location, long record, Integer subrecord
+			Candidate value, ResourceLocation location, long record, Integer subrecord
 		) {
-			String candidate = analysis.original();
+			if (!value.eligible() && value.disposition() != Candidate.Disposition.MALFORMED) return;
+			var analysis = value.analysis();
+			String candidate = value.trimmed();
 			Support support;
 			if (!analysis.malformedMarks().isEmpty()) {
 				if (request.format() != JSONL) return;
@@ -146,7 +147,7 @@ final class Comparison {
 					return new Review(analysis.malformedMarks(), new Support());
 				}).support();
 			} else {
-				var word = words.computeIfAbsent(analysis.comparisonSpelling(), key -> {
+				var word = words.computeIfAbsent(value.core(), key -> {
 					group(key);
 					return new Group();
 				});

@@ -388,3 +388,17 @@ Expect `tsv 40000 2` and `xml 80000 3` on separate lines.
   -cp "target/test-classes:target/classes:$(cat target/runtime-path.txt)" \
   eu.ideya.lingua.bg.audit.FeatureHeapCheck)
 ```
+
+### Audit inventory checks
+
+Run the [inventory examples](lingua-bg-audit/README.md#lexical-inventory-comparison)
+on both launch paths. Compare aggregate and example output separately and
+confirm refusal with the forms fixture. After Audit verification run the
+following probe on JDK 25. It reads over 39 MiB of repeated padded TSV
+spellings with examples enabled. Expect `40000 2` under a 32 MiB heap.
+
+```sh
+(cd lingua-bg-audit && java -Xmx32m \
+  -cp "target/test-classes:target/classes:$(cat target/runtime-path.txt)" \
+  eu.ideya.lingua.bg.audit.InventoryHeapCheck)
+```

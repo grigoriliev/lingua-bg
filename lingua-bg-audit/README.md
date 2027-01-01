@@ -809,3 +809,153 @@ The collection loader borrows the stream. Audit owns the files and sinks
 opened during profiling. Keep the local root stable throughout. Results are
 immutable and ordered. On failure, `code()` is safe to report and
 `progress()` is null unless a trusted extraction failure supplied counters.
+
+## Lexical inventory comparison
+
+Compare one reviewed Bulgarian collection in declaration order. Each input
+selects a single form or lemma using the reviewed stress selectors (including
+one column of a wider TSV), or multiple targets under the
+[lexical feature rules](#lexical-feature-coverage) including strict TSV width.
+Form and lemma arrays expand independently. Audit validates every review
+before opening any artifact, even for mirrors with identical bytes.
+
+| Projected fields | Aggregate | With local examples |
+| --- | --- | --- |
+| form, lemma | PROCESS, TRANSFORM, COMPARE | Also RETAIN and TRACE |
+| Other annotations | PROCESS, TRANSFORM | PROCESS, TRANSFORM |
+
+Both modes use memory and request no record evidence. Neither authorizes
+export or redistribution. Refused examples fail the request without fallback.
+
+EXACT preserves decoded spelling including outer spaces. CORE trims Unicode
+White_Space and uses the case-sensitive Core comparison spelling. Both take
+only eligible marked and unmarked words. P1 exact spellings also include
+nonblank excluded forms. Headers count once per payload where applicable.
+Each role counts duplicate occurrences, including layout, phrases, standalone
+grave i, malformed marks and other tokens, separately from distinct keys.
+
+Diagnostics count groups with at least two variants per role across all
+inputs. Each rule runs independently and leaves inventory membership unchanged.
+
+| Category | Grouping | Example |
+| --- | --- | --- |
+| WHITESPACE | Eligible originals with equal trimmed text | ` град ` and `град` |
+| CASE | Lowercase eligible trimmed variants with Locale.ROOT | Град and град |
+| STRESS | Equal CORE keys, at least one marked | кни́га and книга |
+| BOUNDARY | Remove Unicode White_Space and ASCII hyphens | бял дом and бял-дом |
+| MIXED_SCRIPT | Map Latin a e o p c x to Cyrillic а е о р с х and likewise uppercase | книгa and книга |
+
+The last two include excluded candidates when the change yields an eligible
+word. MIXED_SCRIPT requires a mixed Latin and Cyrillic variant. All rules
+except WHITESPACE require distinct trimmed variants. With examples, take
+the least original for each variant, then the first two in Java String order.
+Groups appear in diagnostic key order and supporting input IDs in collection
+order. Examples contain no record links.
+
+Each input's `addedKeys` counts keys absent from the union of **all preceding
+inputs** for that role and rule. Reordering can change these gains. Pairwise
+`leftOnly` and `rightOnly` consider just the two named sets. A mirror retains
+its credit and can add zero keys. A later edition in the same family can add
+keys without introducing a family. Known family rows union member keys in
+first-appearance order. The family ID `unknown` contributes only to source
+comparisons, additions and the unresolved count. Family labels alone cannot
+establish statistical independence.
+
+### Run an inventory comparison
+
+From the repository root after verification on JDK 25, generate two synthetic
+ZIPs and a single collection with example permissions. Keep the arguments in
+the order shown. Use local files under a stable root.
+
+```sh
+work=$(mktemp -d)
+root="$work/inventory"
+python3 lingua-bg-audit/example.py "$root" --inventory
+dir=lingua-bg-audit/target
+path="$dir/lingua-bg-audit-0.1.0-SNAPSHOT.jar:$(cat "$dir/runtime-path.txt")"
+main=eu.ideya.lingua.bg.audit.LinguaBGAudit
+java -cp "$path" "$main" inventory --collection "$root/collection.json" --root "$root"
+java --module-path "$path" --add-modules ALL-MODULE-PATH \
+  -m "eu.ideya.lingua.bg.audit/$main" inventory \
+  --collection "$root/collection.json" --root "$root" --examples
+```
+
+Status 0 writes one compact UTF-8 JSON object plus LF with empty stderr.
+The first fields are `schemaVersion` 1 and `collectionId`. In this example
+each input has five distinct form keys under each rule. A has six eligible
+occurrences, B has five and one header. The two families give the same
+ratios as the sources.
+
+| Rule | Intersection | Union | Left only | Right only | Jaccard |
+| --- | ---: | ---: | ---: | ---: | --- |
+| EXACT | 2 | 8 | 3 | 3 | 2/8 |
+| CORE | 4 | 6 | 1 | 1 | 4/6 |
+
+- `inputs` retains each inputId, source identity, familyId, credit, notices,
+  introducesFamily, headers and mapped roles with counts and rule sizes and gains.
+- `families` gives familyId, members and sizes, followed at the top level by
+  `knownFamilies` and `unresolvedInputs`.
+- `sourcePairs` and `familyPairs` list left and right IDs by increasing
+  index, form before lemma, EXACT before CORE. Each row has role, rule,
+  reason and metrics. Defined ratios have null reason. Metrics include
+  leftSize, rightSize, intersection, union, leftOnly, rightOnly and jaccard
+  with unreduced numerator and denominator. EMPTY_UNION gives null jaccard
+  and six zeros. MISSING_ROLE gives null metrics. A single input has no pairs.
+- `diagnostics` lists each mapped role, category and group count (`groups`),
+  including zeros. Only `--examples` adds `examples` with first and second
+  originals, each containing value and inputs. Expect two STRESS groups
+  for the variants of книга and вълна.
+
+Save the following as `$work/Overlap.java` and run
+`java -cp "$path" "$work/Overlap.java" "$root"`. A named client needs
+`requires eu.ideya.lingua.bg.audit;`. Expect `EXACT 2/8` and `CORE 4/6`
+on separate lines for this pair.
+
+```java
+import eu.ideya.lingua.bg.audit.LexicalInventoryComparison;
+import eu.ideya.lingua.bg.audit.SourceCollection;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+class Overlap {
+	public static void main(String[] args) throws Exception {
+		var root = Path.of(args[0]);
+		SourceCollection collection;
+		try (var input = Files.newInputStream(root.resolve("collection.json"))) {
+			collection = SourceCollection.load(input);
+		}
+		var result = LexicalInventoryComparison.compare(collection, root);
+		for (var pair : result.sourcePairs()) {
+			var value = pair.reason() == null ? pair.metrics().jaccard() : pair.reason();
+			System.out.println(pair.rule() + " " + value);
+		}
+	}
+}
+```
+
+The loader borrows the stream. Audit closes its own files and private sinks.
+Pass a third argument `new LexicalInventoryComparison.Options(true,
+LexicalInventoryComparison.Limits.DEFAULT)` for local examples. The four
+positive Limits constructor arguments, in order, default to 1,000,000
+memberships, 32 MiB retained UTF-8 text, 100,000 pair rows across both
+levels and 16 MiB encoded JSON including LF. Count source, running and family
+set entries, diagnostic buckets and variants, example originals and input
+associations. Each stored lexical copy costs its UTF-8 length. Repeats within
+the same input add no membership. Excess or arithmetic overflow fails with
+LIMIT. Allow separate heap space for object overhead, metadata and readers.
+
+Java returns immutable results or throws a checked
+`LexicalInventoryComparison.Failure` with a safe `code()`. The CLI uses
+the defaults. Syntax errors exit 2 with usage. Operational errors exit 1
+with only schemaVersion and code on stderr. No results are published until
+verification and encoding succeed. Check the exit status because a broken
+output stream can leave a prefix. To see a refusal, run
+
+```sh
+python3 lingua-bg-audit/example.py "$work/restricted" --forms
+java -cp "$path" "$main" inventory --collection "$work/restricted/collection.json" \
+  --root "$work/restricted" --examples
+```
+
+Expect empty stdout and `{"schemaVersion":1,"code":"PERMISSION_DENIED"}`
+on stderr.
